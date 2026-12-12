@@ -1,4 +1,5 @@
-import { DiscordAPIError, escapeMarkdown } from "discord.js";
+import { card, plain } from "../discord/design.js";
+import { DiscordAPIError } from "discord.js";
 import { z } from "zod";
 import { Store } from "../database.js";
 import { UserError, cooldownMs } from "../common.js";
@@ -10,7 +11,7 @@ export const lfInput = z.object({
   message: z.string().trim().min(1).max(300).optional(),
 });
 export type LFInput = z.infer<typeof lfInput>;
-export const purple = 0x8062d6;
+
 export function lfPost(
   user: string,
   ign: string,
@@ -22,7 +23,7 @@ export function lfPost(
     input.fkdr === undefined ? "" : input.fkdr + "+ FKDR",
   ].filter(Boolean);
   const fields = [
-    { name: "Player", value: escapeMarkdown(ign) + " · <@" + user + ">" },
+    { name: "Player", value: plain(ign) + " · <@" + user + ">" },
     { name: "Mode", value: input.mode },
   ];
   if (requirements.length)
@@ -30,14 +31,23 @@ export function lfPost(
   if (input.message)
     fields.push({
       name: "Message",
-      value: escapeMarkdown(
-        input.message.replaceAll("@", "@\u200b").replaceAll("<", "‹"),
-      ),
+      value: plain(input.message),
     });
   return {
     content: role ? "<@&" + role + ">" : undefined,
     allowedMentions: { parse: [] as never[], roles: role ? [role] : [] },
-    embeds: [{ color: purple, title: "Looking for Party", fields }],
+    embeds: [
+      card(
+        "brand",
+        "Looking for Party",
+        "",
+        fields.map((f) => ({
+          ...f,
+          inline: f.name === "Mode" || f.name === "Player",
+        })),
+        "Contact the author directly on Discord.",
+      ),
+    ],
   };
 }
 export async function publish(

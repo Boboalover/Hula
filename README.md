@@ -40,6 +40,10 @@ Verification resolves a Minecraft Java username through Minecraft Services, then
 
 The default local ceiling is 300 requests per rolling five minutes. Operators should lower it to match their allocation. Hula coalesces concurrent lookups for the same UUID, respects provider reset and retry headers, and bounds retries. Member refreshes have a separate 30-minute cooldown. [Configuration and provider policies](docs/configuration.md)
 
+## Administrator-assisted verification
+
+A server administrator can run `/admin verify member:@member ign:BridgeFern` when a member prefers to keep Discord off their Hypixel profile. Hula still retrieves the authenticated player profile and checks account uniqueness. The private confirmation shows the assigned roles and Urchin status. Review the association method with `/admin status`. [Security and disputes](SECURITY.md)
+
 ## Member commands
 
 | Action                         | Result                                                                             |

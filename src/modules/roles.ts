@@ -2,6 +2,7 @@ import type { Mapping } from "../database.js";
 import { UserError } from "../common.js";
 import type { Player, Tag } from "../integrations/providers.js";
 export interface MemberPort {
+  hasMatchmakingAccess: (channel: string | null) => boolean;
   id: string;
   guild: string;
   username: string;
@@ -42,11 +43,10 @@ export function roles(
       throw new UserError("Ask an administrator to map the " + slot + " role.");
     return role;
   }
-  const wanted = [
-    bracket(maps, "stars", p.stars),
-    bracket(maps, "fkdr", fkdr(p.kills, p.deaths)),
-    need("verified"),
-  ];
+  const stars = bracket(maps, "stars", p.stars),
+    ratio = bracket(maps, "fkdr", fkdr(p.kills, p.deaths)),
+    verified = need("verified");
+  const wanted = [stars, ratio, verified];
   if (tags?.length)
     wanted.push(need("tagged"), ...tags.map((t) => need("tag:" + t)));
   const managed = maps
@@ -56,7 +56,7 @@ export function roles(
         !(m.slot === "tagged" || m.slot.startsWith("tag:")),
     )
     .map((m) => m.role);
-  return { managed, wanted };
+  return { managed, wanted, stars, fkdr: ratio, verified };
 }
 export async function apply(
   member: MemberPort,

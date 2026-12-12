@@ -93,7 +93,9 @@ describe("account lifecycle", () => {
   it("retains existing tags on provider failure and clears tags only on explicit empty success", async () => {
     await f.accounts.verify(f.m, "BridgeFern");
     f.api.tags.mockRejectedValueOnce(new Error("offline"));
-    expect(await f.accounts.refresh(f.m, true)).toContain("preserved");
+    expect((await f.accounts.refresh(f.m, true)).reputation).toBe(
+      "unavailable",
+    );
     expect(f.m.roleIds.has("tagged-role")).toBe(true);
     f.api.tags.mockResolvedValue([]);
     await f.accounts.refresh(f.m, true);

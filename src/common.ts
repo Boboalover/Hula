@@ -1,4 +1,5 @@
 export class UserError extends Error {}
+export class CooldownError extends UserError {}
 export const cooldownMs = 30 * 60_000;
 // Only explicitly selected fields reach stdout. Provider bodies and Discord errors can contain secrets.
 export function log(

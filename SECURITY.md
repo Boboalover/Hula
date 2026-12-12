@@ -14,3 +14,9 @@ Administrators should review both server permissions and **channel-specific gran
 ## Reputation appeals
 
 Tell the member which classification and last sync time Hula displays. Staff can inspect `/admin status`. Direct disputed records to Urchin’s ticket process. After Urchin resolves the appeal, use `/admin refresh` for that member. Hula takes no moderation action from tag membership. If a provider change causes unexpected mappings, disable `URCHIN_ENABLED` and restart while staff investigate. Existing roles are retained until a successful sync or unlink. [Urchin appeals and contact](https://urchin.gg/terms)
+
+## Administrator-assisted associations
+
+Use `/admin verify member:@member ign:BridgeFern` only after confirming the target and IGN through your community’s review process. This records an administrator-approved association. A Hypixel profile lookup alone does not establish ownership. Never request email addresses, passwords, authentication codes or recovery codes. Use the optional reason for a short procedural note and exclude personal details and credentials.
+
+The command checks Administrator permission at dispatch in an allowed guild and uses the target member’s lock. It skips only the Hypixel social-link check. Existing links remain protected. Use `/admin status` and the dispute process before releasing an association. Audit details are private to administrators and removed when the association is unlinked.

@@ -1,14 +1,17 @@
 # Hula in Discord
 
-Use native Discord typography, the purple accent `#8062D6`, and short field labels. Verification and LF embeds appear in their configured channels. Command acknowledgements and errors are visible only to the requester.
+The verification panel and LF posts are public within their configured channels. Command results, review notes and errors are private. The panel uses Hula’s Discord avatar. Player heads would require another image provider and are omitted.
 
-| Surface                 | Example                                                                                                                                                                              |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Verification panel      | **Verify your Minecraft account** · Join hypixel.net, add your Discord username in Hypixel social settings, then select **Verify**. The modal asks for your Minecraft Java username. |
-| Success                 | **Hula** · Account, BedWars roles and Urchin roles synchronized.                                                                                                                     |
-| Private error           | **Could not complete the request** · The linked Discord username differs from yours. Check your username in Hypixel social settings.                                                 |
-| LF with requirements    | **Looking for Party** · **Player** BridgeFern · @BridgeFern · **Mode** 4s · **Requirements** 200+ ✫ \| 5+ FKDR · **Message** Grinding wins, preferably VC.                           |
-| LF with no requirements | **Looking for Party** · **Player** BridgeFern · @BridgeFern · **Mode** Doubles · **Message** Just chilling.                                                                          |
+| Surface                       | Example                                                                                                                              |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Brand purple · #8062D6        | **Connect your Minecraft account** gives three steps and a **Verify Account** button.                                                |
+| Security yellow · #FEE75C     | **Your account security** names the credentials members must never share and directs them to administrators for manual verification. |
+| Success green · #57F287       | **Association approved** shows BridgeFern, the target member, assigned star/FKDR brackets, Verified role, method and Urchin result.  |
+| Administration blue · #5865F2 | **Account review** displays association state and provenance. **Server configuration** groups channels and role mappings by purpose. |
+| Error red · #ED4245           | **Request incomplete** gives the reason and recovery action when available.                                                          |
+| Cooldown orange · #FAA61A     | **Cooldown active** includes a Discord relative timestamp.                                                                           |
+
+**Looking for Party** shows the IGN, member reference and mode, followed by any supplied requirements or message. The footer invites interested members to contact the author directly. The BedWars notification role is the sole allowed ping.
 
 ### Reputation badges
 

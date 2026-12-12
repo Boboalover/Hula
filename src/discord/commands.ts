@@ -52,7 +52,13 @@ export function commands(other: boolean) {
       .addSubcommand((s) =>
         s
           .setName("status")
-          .setDescription("View channel and role configuration"),
+          .setDescription("View channel and role configuration")
+          .addIntegerOption((o) =>
+            o
+              .setName("page")
+              .setDescription("Role mapping page")
+              .setMinValue(1),
+          ),
       )
       .addSubcommand((s) =>
         s
@@ -106,6 +112,32 @@ export function commands(other: boolean) {
           ),
       ),
     adminCmd("admin", "Manage an account association")
+      .addSubcommand((s) =>
+        s
+          .setName("verify")
+          .setDescription("Approve a Minecraft association for a member")
+          .addUserOption((o) =>
+            o
+              .setName("member")
+              .setDescription("Member receiving the roles")
+              .setRequired(true),
+          )
+          .addStringOption((o) =>
+            o
+              .setName("ign")
+              .setDescription("Minecraft Java username")
+              .setMaxLength(16)
+              .setRequired(true),
+          )
+          .addStringOption((o) =>
+            o
+              .setName("reason")
+              .setDescription(
+                "Optional administrative note. Exclude credentials and personal details.",
+              )
+              .setMaxLength(240),
+          ),
+      )
       .addSubcommand((s) =>
         s
           .setName("status")

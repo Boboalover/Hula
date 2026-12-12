@@ -12,21 +12,14 @@ import {
 import { UserError } from "../common.js";
 import type { Store } from "../database.js";
 import { safeRole } from "./member.js";
-import { purple } from "../modules/matchmaking.js";
+import { verificationCards, setupStatus } from "./design.js";
 export const panel = {
-  embeds: [
-    {
-      color: purple,
-      title: "Verify your Minecraft account",
-      description:
-        "Join hypixel.net and add your Discord username in your Hypixel social settings. Then select Verify and enter your Minecraft IGN. Hula will update your nickname, BedWars roles and available Urchin roles.",
-    },
-  ],
+  embeds: verificationCards(),
   components: [
     new ActionRowBuilder<ButtonBuilder>().addComponents(
       new ButtonBuilder()
         .setCustomId("hula:verify")
-        .setLabel("Verify")
+        .setLabel("Verify Account")
         .setStyle(ButtonStyle.Primary),
     ),
   ],
@@ -74,18 +67,7 @@ export async function setup(
     cfg = store.guild(g.id),
     maps = store.mappings(g.id);
   if (sub === "status")
-    return [
-      "Verification " +
-        (cfg.panel_channel ? "<#" + cfg.panel_channel + ">" : "unset"),
-      "Matchmaking " + (cfg.lf_channel ? "<#" + cfg.lf_channel + ">" : "unset"),
-      "BedWars notifications " +
-        (cfg.notify_role ? "<@&" + cfg.notify_role + ">" : "off"),
-      ...maps
-        .filter((m) => m.active)
-        .map((m) => m.slot + " → <@&" + m.role + ">"),
-    ]
-      .join("\n")
-      .slice(0, 3950);
+    return setupStatus(cfg, maps, opts.getInteger("page") ?? 1);
   if (sub === "roles") {
     const slot = slotName(opts.getString("slot", true)),
       picked = opts.getRole("role");
@@ -150,7 +132,11 @@ export async function setup(
         if (!(e instanceof DiscordAPIError && e.code === 10008)) throw e;
       }
     }
-    const message = old ? await old.edit(panel) : await ch.send(panel);
+    const payload = {
+      ...panel,
+      embeds: verificationCards(g.client?.user?.displayAvatarURL()),
+    };
+    const message = old ? await old.edit(payload) : await ch.send(payload);
     store.db
       .prepare(
         "UPDATE guilds SET panel_channel=?,panel_message=? WHERE guild=?",

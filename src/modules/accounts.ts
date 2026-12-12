@@ -7,12 +7,29 @@ import {
   type Tag,
 } from "../integrations/providers.js";
 import { apply, roles, type MemberPort } from "./roles.js";
+export interface SyncResult {
+  ign: string;
+  member: string;
+  stars: string;
+  fkdr: string;
+  verified: string;
+  reputation: "disabled" | "updated" | "unavailable" | "incomplete";
+  matchmaking: boolean;
+}
 export class Accounts {
   constructor(
     private store: Store,
     private api: Providers,
   ) {}
-  async verify(m: MemberPort, input: string) {
+  async verify(
+    m: MemberPort,
+    input: string,
+    approval?: { administrator: string; reason?: string },
+  ) {
+    if (approval && this.store.account(m.guild, m.id))
+      throw new UserError(
+        "This member already has an association. Inspect /admin status, use /admin refresh for incomplete synchronization, or resolve a dispute before /admin unlink.",
+      );
     if (this.store.account(m.guild, m.id)?.state === "active")
       throw new UserError("Already verified. Use /refresh to synchronize.");
     if (!ignSchema.safeParse(input).success)
@@ -21,20 +38,28 @@ export class Accounts {
       );
     const mc = await this.api.resolve(input);
     const p = await this.api.player(mc.id);
-    if (!p.discord)
-      throw new UserError(
-        "Add your Discord username in Hypixel social settings, then try Verify again.",
-      );
-    const matches = m.username.includes("#")
-      ? p.discord === m.username
-      : p.discord.toLowerCase() === m.username.toLowerCase();
-    if (!matches)
-      throw new UserError(
-        "The linked Discord username differs from yours. Check your username in Hypixel social settings.",
-      );
+    if (!approval) {
+      if (!p.discord)
+        throw new UserError(
+          "Add your Discord username in Hypixel social settings, then try Verify again.",
+        );
+      const matches = m.username.includes("#")
+        ? p.discord === m.username
+        : p.discord.toLowerCase() === m.username.toLowerCase();
+      if (!matches)
+        throw new UserError(
+          "The linked Discord username differs from yours. Check your username in Hypixel social settings.",
+        );
+    }
     roles(this.store.mappings(m.guild), p, undefined);
-    this.store.link(m.guild, m.id, p.uuid, mc.name);
-    return this.sync(m, { ...p, ign: mc.name });
+    this.store.link(m.guild, m.id, p.uuid, mc.name, approval);
+    try {
+      return await this.sync(m, { ...p, ign: mc.name });
+    } catch {
+      throw new UserError(
+        "Association saved. Nickname or role synchronization is incomplete. Check Hula’s permissions and role order, then retry with /admin refresh or /refresh.",
+      );
+    }
   }
   async refresh(m: MemberPort, admin = false) {
     const a = this.store.account(m.guild, m.id);
@@ -61,7 +86,11 @@ export class Accounts {
       this.store.until(m.guild, m.id, "refresh", Date.now() + cooldownMs);
     return msg;
   }
-  private async sync(m: MemberPort, p: Player, cache = true) {
+  private async sync(
+    m: MemberPort,
+    p: Player,
+    cache = true,
+  ): Promise<SyncResult> {
     const maps = this.store.mappings(m.guild);
     const core = roles(maps, p, undefined);
     await apply(m, core.managed, core.wanted, p.ign);
@@ -76,28 +105,45 @@ export class Accounts {
           .prepare("INSERT OR REPLACE INTO profiles VALUES (?,?,?,?,?,?)")
           .run(m.guild, m.id, p.stars, p.kills, p.deaths, Date.now() + 300_000);
     });
-    if (!this.api.tags) return "Account and BedWars roles synchronized.";
+    const result: SyncResult = {
+      ign: p.ign,
+      member: m.id,
+      stars: core.stars,
+      fkdr: core.fkdr,
+      verified: core.verified,
+      matchmaking: m.hasMatchmakingAccess(this.store.guild(m.guild).lf_channel),
+      reputation: "disabled",
+    };
+    if (!this.api.tags)
+      return this.api.reputationEnabled
+        ? { ...result, reputation: "unavailable" }
+        : result;
     let tags: Tag[], plan: ReturnType<typeof roles>;
     try {
       tags = await this.api.tags(p.uuid);
       plan = roles(maps, p, tags);
     } catch {
       log("reputation_lookup_deferred", "warn");
-      return "Account and BedWars roles synchronized. Reputation lookup or role setup is pending. Your reputation roles were preserved.";
+      return { ...result, reputation: "unavailable" };
     }
     const repRoles = maps
       .filter((m) => m.slot === "tagged" || m.slot.startsWith("tag:"))
       .map((m) => m.role);
-    await apply(
-      m,
-      repRoles,
-      plan.wanted.filter((r) => repRoles.includes(r)),
-      undefined,
-    );
+    try {
+      await apply(
+        m,
+        repRoles,
+        plan.wanted.filter((r) => repRoles.includes(r)),
+        undefined,
+      );
+    } catch {
+      log("reputation_roles_incomplete", "warn");
+      return { ...result, reputation: "incomplete" };
+    }
     this.store.db
       .prepare("INSERT OR REPLACE INTO reputation VALUES (?,?,?,?)")
       .run(m.guild, m.id, JSON.stringify(tags), Date.now());
-    return "Account, BedWars roles and Urchin roles synchronized.";
+    return { ...result, reputation: "updated" };
   }
   async unlink(m: MemberPort) {
     const a = this.store.account(m.guild, m.id);

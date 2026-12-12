@@ -16,6 +16,10 @@
 2. On the first upgrade from a version that predates these launchers, run `git fetch origin main` followed by `git merge --ff-only --no-overwrite-ignore FETCH_HEAD` on a clean `main` checkout. Then run `setup.bat`. For subsequent upgrades, double-click **update.bat**. It checks the current branch and tracked edits, fetches from the clone's origin, fast-forwards, installs dependencies and rebuilds. If a merge, install or build fails, fix the reported error before starting the process. Local settings belong in `.env`; keep the database in the data directory or a dedicated path outside the checkout.
 3. For this release, add `ALLOWED_GUILD_IDS` to your existing `.env`. Review the one-time command migration below. On subsequent command changes run **register.bat**. Start one instance with **start.bat**. Startup applies pending SQLite migrations.
 
+## Upgrade the verification panel
+
+Stop the current process with Ctrl+C and back up the stopped database directory and local `.env`. Run `update.bat`, `register.bat`, then `start.bat` from the checkout. The first startup applies the verification audit migration. In each server, rerun `/setup verification` with the original verification channel to edit its existing message. Check the security warning and the IGN-only modal with an ordinary member in staging.
+
 ## One-time migration from global commands
 
 Confirm that `DISCORD_CLIENT_ID` belongs to the dedicated Hula application. Ensure Hula is installed in every listed guild. From Command Prompt in the checkout run:

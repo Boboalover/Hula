@@ -14,7 +14,7 @@ The optional reputation step diffs only the mapped reputation roles after a succ
 
 ## Request budget and retention
 
-Each provider has its own serialized queue, up to 24 distinct pending keys, shared in-flight promises, up to three attempts with exponential backoff, six-second fetch timeouts and a 25-second scheduling budget. Provider reset and retry headers delay subsequent calls. Long resets return a private rate-limit response. Short-lived memory caches hold projected Minecraft identities and recognized tag codes. The Hypixel cache holds the three numeric counters for five minutes. The association supplies the IGN. Verification always requires a current Hypixel association check.
+Each provider has its own serialized queue, up to 24 distinct pending keys, shared in-flight promises, up to three attempts with exponential backoff, six-second fetch timeouts and a 25-second scheduling budget. Provider reset and retry headers delay subsequent calls. Long resets return a private rate-limit response. Short-lived memory caches hold projected Minecraft identities and recognized tag codes. The Hypixel cache holds the three numeric counters for five minutes. The association supplies the IGN. Both verification methods fetch a current Hypixel player profile. The automatic path checks the Discord social link. The manual path records an administrator’s approval in the initial association insert. Retrying synchronization preserves that provenance.
 
 SQLite runs in WAL mode with foreign keys. Ordered SQL files in `migrations/` apply once within transactions. A local timer prunes expired stats and cooldowns every five minutes and at startup. Provider access occurs only in response to member actions or a targeted administrator refresh.
 

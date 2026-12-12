@@ -1,12 +1,16 @@
 import { DatabaseSync } from "node:sqlite";
 import { mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { dirname } from "node:path";
-import { UserError } from "./common.js";
+import { CooldownError, UserError } from "./common.js";
 export interface Account {
   guild: string;
   user: string;
   uuid: string;
   ign: string;
+  method: "legacy" | "manual" | "automatic";
+  approved_by: string | null;
+  verified_at: number | null;
+  reason: string | null;
   state: "active" | "syncing" | "unlinking";
 }
 export interface Mapping {
@@ -72,11 +76,28 @@ export class Store {
       .prepare("SELECT slot,role,active FROM mappings WHERE guild=?")
       .all(g) as unknown as Mapping[];
   }
-  link(g: string, u: string, uuid: string, ign: string) {
+  link(
+    g: string,
+    u: string,
+    uuid: string,
+    ign: string,
+    approval?: { administrator: string; reason?: string },
+  ) {
     this.guild(g);
     this.db
-      .prepare("INSERT OR IGNORE INTO accounts VALUES (?,?,?,?,'syncing')")
-      .run(g, u, uuid, ign);
+      .prepare(
+        "INSERT OR IGNORE INTO accounts(guild,user,uuid,ign,state,method,approved_by,verified_at,reason) VALUES (?,?,?,?,'syncing',?,?,?,?)",
+      )
+      .run(
+        g,
+        u,
+        uuid,
+        ign,
+        approval ? "manual" : "automatic",
+        approval?.administrator ?? null,
+        Date.now(),
+        approval?.reason ?? null,
+      );
     const row = this.account(g, u);
     if (row?.uuid !== uuid || row.state === "unlinking")
       throw new UserError(
@@ -91,7 +112,7 @@ export class Store {
       )
       .get(g, u, cmd, Date.now());
     if (row)
-      throw new UserError(
+      throw new CooldownError(
         "Try again <t:" + Math.ceil(Number(row.until) / 1000) + ":R>.",
       );
   }

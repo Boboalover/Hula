@@ -52,3 +52,9 @@ Register the actual bot and intended use in Hypixel's developer dashboard. Under
 ### Urchin Coral
 
 Confirm the developer key or other deployment-specific authorization with Urchin before enabling. The read endpoint `GET /v3/player/tags?player=<uuid>` accepts `X-API-Key`. Coral documents Tags permission for writes. Hula only needs the single-player read. Developer keys have individually assigned quotas. The 600/5-minute personal allowance is shared across the account. Hula recognizes an empty successful list as removal. A 404, 403, schema change or unknown classification preserves previous roles. An unavailable integration leaves verification, ordinary role sync and matchmaking operational. Publish no collected blacklist or tagger details. [Coral API](https://urchin.gg/docs) · [OpenAPI schema](https://api.urchin.gg/openapi.json) · [Urchin terms §§3–5](https://urchin.gg/terms)
+
+## Verification and administration
+
+Run `/setup verification` for the same channel after upgrading to edit the saved panel in place. `/setup status page:2` displays the next page of mappings. The Verify Account modal requests only a Minecraft IGN.
+
+Use `/admin verify member:@member ign:BridgeFern reason:Reviewed` for a privately approved association. Confirmation reports the canonical IGN, member, configured role brackets and reputation synchronization outcome. If Discord writes fail after linking, correct permissions and use `/admin refresh member:@member`. Use `/admin status` to see the stored method, administrator, association timestamp and optional note. Pre-upgrade associations show a legacy method with unknown timestamp.

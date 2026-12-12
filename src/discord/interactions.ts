@@ -9,13 +9,16 @@ import {
   ModalBuilder,
   TextInputBuilder,
   TextInputStyle,
+  type APIEmbed,
   type Interaction,
   type Guild,
 } from "discord.js";
-import { Busy, UserError, log } from "../common.js";
+import { card, help, plain, syncCard } from "./design.js";
+import { Busy, CooldownError, UserError, log } from "../common.js";
 import type { Store } from "../database.js";
 import type { Accounts } from "../modules/accounts.js";
-import { publish, purple } from "../modules/matchmaking.js";
+import { publish } from "../modules/matchmaking.js";
+import { HttpError } from "../integrations/http.js";
 import { checkSend, setup } from "./setup.js";
 import { memberPort, requireAdmin } from "./member.js";
 async function member(g: Guild, id: string) {
@@ -33,7 +36,13 @@ export function interactions(
       if (i.isRepliable()) {
         await i
           .reply({
-            content: "Hula is available only in its private community servers.",
+            embeds: [
+              card(
+                "error",
+                "Community access required",
+                "Use Hula in an authorized community server.",
+              ),
+            ],
             flags: MessageFlags.Ephemeral,
             allowedMentions: { parse: [] },
           })
@@ -79,7 +88,10 @@ export function interactions(
             await m.add(role);
             return "LF notifications enabled for all LF posts.";
           });
-          await i.editReply({ content: info });
+          await i.editReply({
+            embeds: [card("success", "BedWars notifications", info)],
+            allowedMentions: { parse: [] },
+          });
           return;
         }
         if (i.customId !== "hula:verify") return;
@@ -94,13 +106,14 @@ export function interactions(
         const input = new TextInputBuilder()
           .setCustomId("ign")
           .setStyle(TextInputStyle.Short)
+          .setPlaceholder("Your Minecraft Java username")
           .setMinLength(1)
           .setMaxLength(16)
           .setRequired(true);
         await i.showModal(
           new ModalBuilder()
             .setCustomId("hula:ign")
-            .setTitle("Verify Minecraft account")
+            .setTitle("Connect your Minecraft account")
             .addLabelComponents(
               new LabelBuilder()
                 .setLabel("Minecraft Java username")
@@ -110,7 +123,9 @@ export function interactions(
         return;
       }
       await i.deferReply({ flags: MessageFlags.Ephemeral });
-      let result: string;
+      let result: string | APIEmbed;
+      let responseTitle = "Hula";
+      let administrative = false;
       if (i.isModalSubmit()) {
         if (
           i.customId !== "hula:ign" ||
@@ -120,24 +135,40 @@ export function interactions(
         result = await locks.run(g.id + ":" + uid, async () => {
           store.checkCooldown(g.id, uid, "verify");
           store.until(g.id, uid, "verify", Date.now() + 10_000);
-          return accounts.verify(
-            await member(g, uid),
-            i.fields.getTextInputValue("ign"),
+          return syncCard(
+            await accounts.verify(
+              await member(g, uid),
+              i.fields.getTextInputValue("ign"),
+            ),
+            "verify",
           );
         });
       } else if (i.commandName === "setup") {
         requireAdmin(i.memberPermissions);
+        administrative = true;
+        responseTitle = "Server setup updated";
         result = await locks.run(g.id + ":setup", () => setup(i, store));
       } else if (i.commandName === "help") {
-        result =
-          "Use the Verify button after linking your Discord username on Hypixel. Use /lf in the matchmaking channel and contact the author directly. /lf and /refresh each have a 30-minute cooldown. /unlink removes your association. Contact server staff about ownership disputes or Urchin appeals.";
+        result = help();
       } else {
         const admin = i.commandName === "admin";
         if (admin) requireAdmin(i.memberPermissions);
+        administrative = admin;
         const id = admin ? i.options.getUser("member", true).id : uid;
         const action = admin ? i.options.getSubcommand() : i.commandName;
         result = await locks.run(g.id + ":" + id, async () => {
+          if (admin && action === "verify") {
+            requireAdmin(i.member.permissions);
+            const reason = i.options.getString("reason")?.trim() || undefined;
+            const report = await accounts.verify(
+              await member(g, id),
+              i.options.getString("ign", true),
+              { administrator: uid, reason },
+            );
+            return syncCard(report, "manual");
+          }
           if (action === "status") {
+            responseTitle = "Account review";
             const a = store.account(g.id, id);
             if (!a) return "No account linked.";
             const rep = store.db
@@ -145,23 +176,49 @@ export function interactions(
                 "SELECT tags,checked FROM reputation WHERE guild=? AND user=?",
               )
               .get(g.id, id);
-            return (
-              "Account " +
-              a.ign +
-              " · " +
-              a.uuid +
-              "\nState " +
-              a.state +
-              "\nLast successful Urchin lookup " +
-              (rep
-                ? "<t:" +
-                  Math.floor(Number(rep.checked) / 1000) +
-                  ":R> · " +
-                  String(rep.tags)
-                : "unavailable")
+            return card(
+              "admin",
+              "Account review",
+              "<@" + id + "> · " + plain(a.ign),
+              [
+                { name: "Minecraft UUID", value: a.uuid },
+                { name: "Synchronization", value: a.state },
+                {
+                  name: "Verification method",
+                  value: {
+                    legacy: "Legacy · method unknown",
+                    automatic: "Hypixel social link",
+                    manual: "Administrator assisted",
+                  }[a.method],
+                },
+                ...(a.approved_by
+                  ? [{ name: "Approved by", value: "<@" + a.approved_by + ">" }]
+                  : []),
+                ...(a.verified_at
+                  ? [
+                      {
+                        name: "Association recorded",
+                        value: "<t:" + Math.floor(a.verified_at / 1000) + ":f>",
+                      },
+                    ]
+                  : []),
+                ...(a.reason
+                  ? [{ name: "Administrative note", value: plain(a.reason) }]
+                  : []),
+                {
+                  name: "Last successful Urchin lookup",
+                  value: rep
+                    ? "<t:" +
+                      Math.floor(Number(rep.checked) / 1000) +
+                      ":R> · " +
+                      plain(String(rep.tags))
+                    : "Unavailable",
+                },
+              ],
             );
           }
           if (action === "unlink") {
+            responseTitle = "Account unlinked";
             try {
               await accounts.unlink(await member(g, id));
             } catch (e) {
@@ -172,8 +229,12 @@ export function interactions(
             return "Association and associated profile data removed.";
           }
           if (action === "refresh")
-            return accounts.refresh(await member(g, id), admin);
+            return syncCard(
+              await accounts.refresh(await member(g, id), admin),
+              "refresh",
+            );
           if (action === "lf") {
+            responseTitle = "LF post published";
             const cfg = store.guild(g.id),
               ch = i.channel;
             if (
@@ -231,7 +292,11 @@ export function interactions(
           ]
         : [];
       await i.editReply({
-        embeds: [{ color: purple, title: "Hula", description: result }],
+        embeds: [
+          typeof result === "string"
+            ? card(administrative ? "admin" : "success", responseTitle, result)
+            : result,
+        ],
         components,
         allowedMentions: { parse: [] },
       });
@@ -248,11 +313,17 @@ export function interactions(
             : "The request could not be completed. Try again or ask a moderator.";
       const payload = {
         embeds: [
-          {
-            color: 0xb64858,
-            title: "Could not complete the request",
+          card(
+            e instanceof CooldownError ? "cooldown" : "error",
+            e instanceof CooldownError
+              ? "Cooldown active"
+              : e instanceof HttpError
+                ? e.provider + " lookup unavailable"
+                : code === "50013"
+                  ? "Permission required"
+                  : "Request incomplete",
             description,
-          },
+          ),
         ],
         allowedMentions: { parse: [] as never[] },
       };

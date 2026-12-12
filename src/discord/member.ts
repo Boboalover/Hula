@@ -47,6 +47,16 @@ export function memberPort(m: GuildMember): MemberPort {
     username: m.user.discriminator === "0" ? m.user.username : m.user.tag,
     nickname: m.nickname,
     roleIds: ids,
+    hasMatchmakingAccess(id) {
+      const channel = id && m.guild.channels.cache.get(id);
+      return (
+        !!channel &&
+        !channel.isThread() &&
+        channel
+          .permissionsFor(m)
+          .has([P.ViewChannel, P.SendMessages, P.UseApplicationCommands])
+      );
+    },
     check(roles, nick) {
       const perms = m.guild.members.me?.permissions;
       if (
@@ -59,11 +69,11 @@ export function memberPort(m: GuildMember): MemberPort {
       for (const id of roles) safeRole(m.guild.roles.cache.get(id));
     },
     async add(id) {
-      await m.roles.add(id, "Hula role synchronization");
+      m = await m.roles.add(id, "Hula role synchronization");
       ids.add(id);
     },
     async remove(id) {
-      await m.roles.remove(id, "Hula role synchronization");
+      m = await m.roles.remove(id, "Hula role synchronization");
       ids.delete(id);
     },
     async nick(value) {

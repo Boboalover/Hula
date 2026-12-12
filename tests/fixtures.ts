@@ -49,6 +49,7 @@ export function fixture(path = ":memory:") {
     tags: vi.fn(async (): Promise<Tag[]> => ["RN", "C"]),
   } satisfies Providers;
   const m: MemberPort = {
+    hasMatchmakingAccess: (channel) => !!channel,
     id: "123",
     guild: "guild",
     username: "bridge.fern",

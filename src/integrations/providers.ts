@@ -89,6 +89,7 @@ export function parseTags(raw: unknown, expected: string) {
   return [...tags];
 }
 export interface Providers {
+  reputationEnabled?: boolean;
   resolve: (ign: string) => Promise<{ id: string; name: string }>;
   player: (uuid: string) => Promise<Player>;
   tags?: (uuid: string) => Promise<Tag[]>;
@@ -98,6 +99,7 @@ export function providers(c: Config): Providers {
     hypixel = new RequestManager("Hypixel", c.HYPIXEL_LIMIT),
     coral = new RequestManager("Urchin", c.URCHIN_LIMIT);
   return {
+    reputationEnabled: c.URCHIN_ENABLED,
     async resolve(ign) {
       const name = ignSchema.parse(ign);
       try {
