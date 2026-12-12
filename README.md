@@ -1,16 +1,16 @@
 # Hula
 
-A lightweight Hypixel BedWars verification, reputation and matchmaking Discord bot.
+Hula is a non-commercial Discord bot for account verification and BedWars matchmaking in a single Hypixel player community. Its guild allowlist supports the community server and a separate staging server.
 
 Members link a Minecraft Java account through Hypixel social settings, receive their server’s existing BedWars roles, and use `/lf` to find teammates. LF posts identify the author so members can contact each other directly. Hula is an independent community project, unaffiliated with Hypixel, Mojang, Discord and Urchin.
 
 ## Host on Windows 11
 
-Install Node.js 24.17+ from the 24.x line with npm, and Git for Windows. Clone this private repository into a folder owned by your Windows user. Double-click `setup.bat`, edit the local `.env`, run `register.bat`, then `start.bat`. Existing hosts upgrading from global commands should run the one-time registration migration. [Windows installation, updates and migration](docs/windows.md)
+Install Node.js 24.17+ from the 24.x line with npm, and Git for Windows. Clone this repository into a folder owned by your Windows user. Double-click `setup.bat`, edit the local `.env`, run `register.bat`, then `start.bat`. Existing hosts upgrading from global commands should run the one-time registration migration. [Windows installation, updates and migration](docs/windows.md)
 
 ## Run from a terminal
 
-Use Node.js 24 LTS (24.17 or newer in the 24.x line) and npm. For a new installation, copy `.env.example` to `.env`. Set `DISCORD_TOKEN`, `DISCORD_CLIENT_ID` and `ALLOWED_GUILD_IDS`. Enter the exact server IDs for the community and any staging server, separated by commas. Hula automatically leaves other servers. The previous Hypixel application was withdrawn. Leave the key blank until the replacement application is approved. Discord setup and existing members’ matchmaking work independently.
+Use Node.js 24 LTS (24.17 or newer in the 24.x line) and npm. For a new installation, copy `.env.example` to `.env`. Set `DISCORD_TOKEN`, `DISCORD_CLIENT_ID` and `ALLOWED_GUILD_IDS`. Enter the exact server IDs for the community and any staging server, separated by commas. Hula automatically leaves other servers. Leave the Hypixel key blank until the project has approved API access. Discord setup and existing members’ matchmaking work independently.
 
 ```sh
 npm ci
@@ -33,6 +33,12 @@ docker compose logs -f hula
 ```
 
 The service runs as the non-root Node user. The named volume `hula-data` holds SQLite across restarts. Deploy **one bot process** with a writable local volume. Stop the service and back up the entire volume before upgrading. Keep the volume when recreating the service. Restore a backup into a stopped service using the corresponding application version, then start the service to apply later migrations.
+
+## Hypixel API use
+
+Verification resolves a Minecraft Java username through Minecraft Services, then requests one profile from the authenticated Hypixel `GET /v2/player?uuid=<uuid>` endpoint. Verification reads the current Discord social link to avoid accepting a stale association. Member `/refresh` and targeted `/admin refresh` reuse cached BedWars counters for five minutes. Hula computes lifetime FKDR locally. Matchmaking reads local state, and the bot does no background player polling.
+
+The default local ceiling is 300 requests per rolling five minutes. Operators should lower it to match their allocation. Hula coalesces concurrent lookups for the same UUID, respects provider reset and retry headers, and bounds retries. Member refreshes have a separate 30-minute cooldown. [Configuration and provider policies](docs/configuration.md)
 
 ## Member commands
 
