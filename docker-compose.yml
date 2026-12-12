@@ -1,0 +1,12 @@
+services:
+  hula:
+    build: .
+    env_file: .env
+    environment:
+      DATABASE_PATH: /app/data/hula.sqlite
+    volumes:
+      - hula-data:/app/data
+    restart: unless-stopped
+    init: true
+volumes:
+  hula-data:

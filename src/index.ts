@@ -1,0 +1,45 @@
+import { Client, Events, GatewayIntentBits } from "discord.js";
+import { config } from "./configuration.js";
+import { Store } from "./database.js";
+import { providers } from "./integrations/providers.js";
+import { Accounts } from "./modules/accounts.js";
+import { interactions } from "./discord/interactions.js";
+import { log } from "./common.js";
+async function start() {
+  const c = config(),
+    store = new Store(c.DATABASE_PATH);
+  const client = new Client({
+    intents: [GatewayIntentBits.Guilds],
+    allowedMentions: { parse: [], repliedUser: false },
+  });
+  const api = providers(c);
+  client.on(
+    Events.InteractionCreate,
+    interactions(store, new Accounts(store, api), c.LF_OTHER),
+  );
+  client.once(Events.ClientReady, () =>
+    log("ready", "info", {
+      hypixel: c.HYPIXEL_API_KEY ? "configured" : "pending",
+      urchin: api.tags ? "enabled" : "disabled",
+    }),
+  );
+  client.on(Events.Error, () => log("discord_client_error", "error"));
+  const timer = setInterval(() => store.prune(), 300_000);
+  timer.unref();
+  const shutdown = () => {
+    clearInterval(timer);
+    void client.destroy();
+  };
+  process.once("SIGINT", shutdown);
+  process.once("SIGTERM", shutdown);
+  await client.login(c.DISCORD_TOKEN);
+}
+start().catch((e) => {
+  log("startup_failed", "error", {
+    reason:
+      e instanceof Error && e.message.startsWith("Invalid settings:")
+        ? e.message
+        : "Check database path and Discord credentials.",
+  });
+  process.exitCode = 1;
+});

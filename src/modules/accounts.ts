@@ -1,0 +1,136 @@
+import { Store } from "../database.js";
+import { UserError, log, cooldownMs } from "../common.js";
+import {
+  ignSchema,
+  type Player,
+  type Providers,
+  type Tag,
+} from "../integrations/providers.js";
+import { apply, roles, type MemberPort } from "./roles.js";
+export class Accounts {
+  constructor(
+    private store: Store,
+    private api: Providers,
+  ) {}
+  async verify(m: MemberPort, input: string) {
+    if (this.store.account(m.guild, m.id)?.state === "active")
+      throw new UserError("Already verified. Use /refresh to synchronize.");
+    if (!ignSchema.safeParse(input).success)
+      throw new UserError(
+        "Enter a Minecraft Java username using up to 16 letters, numbers or underscores.",
+      );
+    const mc = await this.api.resolve(input);
+    const p = await this.api.player(mc.id);
+    if (!p.discord)
+      throw new UserError(
+        "Add your Discord username in Hypixel social settings, then try Verify again.",
+      );
+    if (p.discord.toLowerCase() !== m.username.toLowerCase())
+      throw new UserError(
+        "The linked Discord username differs from yours. Check your username in Hypixel social settings.",
+      );
+    roles(this.store.mappings(m.guild), p, undefined);
+    this.store.link(m.guild, m.id, p.uuid, mc.name);
+    return this.sync(m, { ...p, ign: mc.name });
+  }
+  async refresh(m: MemberPort, admin = false) {
+    const a = this.store.account(m.guild, m.id);
+    if (!a || a.state === "unlinking")
+      throw new UserError("Verify your account first or finish unlinking.");
+    if (!admin) this.store.checkCooldown(m.guild, m.id, "refresh");
+    const cached = this.store.db
+      .prepare(
+        "SELECT stars,kills,deaths FROM profiles WHERE guild=? AND user=? AND expires>?",
+      )
+      .get(m.guild, m.id, Date.now());
+    const p = cached
+      ? {
+          uuid: a.uuid,
+          ign: a.ign,
+          discord: undefined,
+          stars: Number(cached.stars),
+          kills: Number(cached.kills),
+          deaths: Number(cached.deaths),
+        }
+      : await this.api.player(a.uuid);
+    const msg = await this.sync(m, p, !cached);
+    if (!admin)
+      this.store.until(m.guild, m.id, "refresh", Date.now() + cooldownMs);
+    return msg;
+  }
+  private async sync(m: MemberPort, p: Player, cache = true) {
+    const maps = this.store.mappings(m.guild);
+    const core = roles(maps, p, undefined);
+    await apply(m, core.managed, core.wanted, p.ign);
+    this.store.transaction(() => {
+      this.store.db
+        .prepare(
+          "UPDATE accounts SET ign=?,state='active' WHERE guild=? AND user=?",
+        )
+        .run(p.ign, m.guild, m.id);
+      if (cache)
+        this.store.db
+          .prepare("INSERT OR REPLACE INTO profiles VALUES (?,?,?,?,?,?)")
+          .run(m.guild, m.id, p.stars, p.kills, p.deaths, Date.now() + 300_000);
+    });
+    if (!this.api.tags) return "Account and BedWars roles synchronized.";
+    let tags: Tag[], plan: ReturnType<typeof roles>;
+    try {
+      tags = await this.api.tags(p.uuid);
+      plan = roles(maps, p, tags);
+    } catch {
+      log("reputation_lookup_deferred", "warn");
+      return "Account and BedWars roles synchronized. Reputation lookup or role setup is pending. Your reputation roles were preserved.";
+    }
+    const repRoles = maps
+      .filter((m) => m.slot === "tagged" || m.slot.startsWith("tag:"))
+      .map((m) => m.role);
+    await apply(
+      m,
+      repRoles,
+      plan.wanted.filter((r) => repRoles.includes(r)),
+      undefined,
+    );
+    this.store.db
+      .prepare("INSERT OR REPLACE INTO reputation VALUES (?,?,?,?)")
+      .run(m.guild, m.id, JSON.stringify(tags), Date.now());
+    return "Account, BedWars roles and Urchin roles synchronized.";
+  }
+  async unlink(m: MemberPort) {
+    const a = this.store.account(m.guild, m.id);
+    if (!a) throw new UserError("There is no linked account.");
+    this.store.db
+      .prepare("UPDATE accounts SET state='unlinking' WHERE guild=? AND user=?")
+      .run(m.guild, m.id);
+    const optedIn = this.store.db
+      .prepare(
+        "SELECT role FROM notification_preferences WHERE guild=? AND user=?",
+      )
+      .all(m.guild, m.id)
+      .map((r) => String(r.role));
+    await apply(
+      m,
+      [
+        ...new Set([
+          ...this.store.mappings(m.guild).map((r) => r.role),
+          ...optedIn,
+        ]),
+      ],
+      [],
+      m.nickname === a.ign ? null : undefined,
+    );
+    this.erase(m.guild, m.id);
+  }
+  erase(g: string, u: string) {
+    this.store.transaction(() => {
+      this.store.db
+        .prepare("DELETE FROM accounts WHERE guild=? AND user=?")
+        .run(g, u);
+      this.store.db
+        .prepare(
+          "DELETE FROM cooldowns WHERE guild=? AND user=? AND command!='lf'",
+        )
+        .run(g, u);
+    });
+  }
+}
