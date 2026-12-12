@@ -51,38 +51,6 @@ export function commands(other: boolean) {
     adminCmd("setup", "Configure Hula in this server")
       .addSubcommand((s) =>
         s
-          .setName("notifications")
-          .setDescription(
-            "Map an exact LF minimum to an existing opt-in notification role",
-          )
-          .addStringOption((o) =>
-            o
-              .setName("metric")
-              .setDescription("Requirement")
-              .setRequired(true)
-              .addChoices(
-                { name: "Stars", value: "stars" },
-                { name: "Lifetime FKDR", value: "fkdr" },
-              ),
-          )
-          .addNumberOption((o) =>
-            o
-              .setName("minimum")
-              .setDescription("Exact minimum requested by the post")
-              .setMinValue(0)
-              .setMaxValue(1000000)
-              .setRequired(true),
-          )
-          .addRoleOption((o) =>
-            o
-              .setName("role")
-              .setDescription(
-                "Existing opt-in role; omit to remove this mapping",
-              ),
-          ),
-      )
-      .addSubcommand((s) =>
-        s
           .setName("status")
           .setDescription("View channel and role configuration"),
       )
@@ -114,7 +82,7 @@ export function commands(other: boolean) {
             o
               .setName("notify")
               .setDescription(
-                "Optional self-selected, mentionable LF role for unrestricted posts",
+                "Optional mentionable BedWars role for all LF posts",
               ),
           ),
       )

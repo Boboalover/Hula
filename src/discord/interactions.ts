@@ -77,7 +77,7 @@ export function interactions(
               )
               .run(g.id, uid, role);
             await m.add(role);
-            return "LF notifications enabled for posts without requirements.";
+            return "LF notifications enabled for all LF posts.";
           });
           await i.editReply({ content: info });
           return;
@@ -226,7 +226,7 @@ export function interactions(
               new ButtonBuilder()
                 .setStyle(ButtonStyle.Secondary)
                 .setCustomId("hula:notify:" + notify)
-                .setLabel("Toggle LF notifications"),
+                .setLabel("Toggle notifications for all LF posts"),
             ),
           ]
         : [];

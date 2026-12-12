@@ -19,7 +19,7 @@ describe("looking for party", () => {
     expect(
       p.embeds[0]?.fields.find((f) => f.name === "Message"),
     ).toBeUndefined();
-    expect(p.allowedMentions.roles).toEqual(value ? [] : ["999"]);
+    expect(p.allowedMentions.roles).toEqual(["999"]);
     expect(p.allowedMentions.parse).toEqual([]);
   });
   it("neutralizes embedded mentions while keeping author contact", () => {

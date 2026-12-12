@@ -2,7 +2,7 @@
 
 Hula is a non-commercial Discord bot for account verification and BedWars matchmaking in a single Hypixel player community. Its guild allowlist supports the community server and a separate staging server.
 
-Members link a Minecraft Java account through Hypixel social settings, receive their server’s existing BedWars roles, and use `/lf` to find teammates. LF posts identify the author so members can contact each other directly. Hula is an independent community project, unaffiliated with Hypixel, Mojang, Discord and Urchin.
+Members link a Minecraft Java account through Hypixel social settings, receive their server’s existing BedWars roles, and use `/lf` to find teammates. Every LF post can ping the server’s configured BedWars role. Stars and FKDR are optional requirements displayed in the embed. LF posts identify the author so members can contact each other directly. Hula is an independent community project, unaffiliated with Hypixel, Mojang, Discord and Urchin.
 
 ## Host on Windows 11
 

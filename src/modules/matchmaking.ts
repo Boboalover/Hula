@@ -1,6 +1,6 @@
 import { DiscordAPIError, escapeMarkdown } from "discord.js";
 import { z } from "zod";
-import { Store, type NotificationRule } from "../database.js";
+import { Store } from "../database.js";
 import { UserError, cooldownMs } from "../common.js";
 export const modes = ["Doubles", "3s", "4s", "4v4", "Other"] as const;
 export const lfInput = z.object({
@@ -15,8 +15,7 @@ export function lfPost(
   user: string,
   ign: string,
   input: LFInput,
-  notify: string | null,
-  rules: readonly NotificationRule[] = [],
+  role: string | null,
 ) {
   const requirements = [
     input.stars === undefined ? "" : input.stars + "+ ✫",
@@ -35,14 +34,6 @@ export function lfPost(
         input.message.replaceAll("@", "@\u200b").replaceAll("<", "‹"),
       ),
     });
-  let role = notify;
-  if (requirements.length) {
-    role =
-      requirements.length === 1
-        ? (rules.find((rule) => input[rule.metric] === rule.minimum)?.role ??
-          null)
-        : null;
-  }
   return {
     content: role ? "<@&" + role + ">" : undefined,
     allowedMentions: { parse: [] as never[], roles: role ? [role] : [] },
@@ -71,7 +62,6 @@ export async function publish(
     a.ign,
     parsed.data,
     notify && usable(notify) ? notify : null,
-    store.notificationRules(g).filter((rule) => usable(rule.role)),
   );
   store.transaction(() => {
     store.checkCooldown(g, u, "lf");

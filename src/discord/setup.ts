@@ -72,71 +72,20 @@ export async function setup(
     opts = i.options,
     sub = opts.getSubcommand(),
     cfg = store.guild(g.id),
-    maps = store.mappings(g.id),
-    rules = store.notificationRules(g.id);
+    maps = store.mappings(g.id);
   if (sub === "status")
     return [
       "Verification " +
         (cfg.panel_channel ? "<#" + cfg.panel_channel + ">" : "unset"),
       "Matchmaking " + (cfg.lf_channel ? "<#" + cfg.lf_channel + ">" : "unset"),
-      ...rules.map(
-        (r) => "LF " + r.metric + " " + r.minimum + "+ → <@&" + r.role + ">",
-      ),
+      "BedWars notifications " +
+        (cfg.notify_role ? "<@&" + cfg.notify_role + ">" : "off"),
       ...maps
         .filter((m) => m.active)
         .map((m) => m.slot + " → <@&" + m.role + ">"),
     ]
       .join("\n")
       .slice(0, 3950);
-  if (sub === "notifications") {
-    const metric = opts.getString("metric", true),
-      minimum = opts.getNumber("minimum", true),
-      role = opts.getRole("role");
-    if (
-      !Number.isFinite(minimum) ||
-      minimum < 0 ||
-      (metric === "stars"
-        ? !Number.isInteger(minimum) || minimum > 100000
-        : metric !== "fkdr" || minimum > 1000000)
-    )
-      throw new UserError("Choose a valid star or lifetime FKDR minimum.");
-    if (!role) {
-      store.db
-        .prepare(
-          "DELETE FROM lf_notifications WHERE guild=? AND metric=? AND minimum=?",
-        )
-        .run(g.id, metric, minimum);
-      return (
-        "Removed the LF notification mapping for " +
-        metric +
-        " " +
-        minimum +
-        "+."
-      );
-    }
-    if (
-      role.id === g.id ||
-      role.managed ||
-      !role.mentionable ||
-      role.id === cfg.notify_role ||
-      maps.some((m) => m.role === role.id) ||
-      rules.some(
-        (r) =>
-          r.role === role.id && (r.metric !== metric || r.minimum !== minimum),
-      )
-    )
-      throw new UserError(
-        "Select a distinct, mentionable opt-in matchmaking role for this minimum.",
-      );
-    store.db
-      .prepare(
-        "INSERT INTO lf_notifications VALUES (?,?,?,?) ON CONFLICT(guild,metric,minimum) DO UPDATE SET role=excluded.role",
-      )
-      .run(g.id, metric, minimum, role.id);
-    return (
-      "Mapped " + metric + " " + minimum + "+ LF posts to <@&" + role.id + ">."
-    );
-  }
   if (sub === "roles") {
     const slot = slotName(opts.getString("slot", true)),
       picked = opts.getRole("role");
@@ -145,7 +94,6 @@ export async function setup(
       const r = safeRole(await g.roles.fetch(picked.id));
       if (
         r.id === cfg.notify_role ||
-        rules.some((rule) => rule.role === r.id) ||
         maps.some((m) => m.role === r.id && m.slot !== slot)
       )
         throw new UserError(
@@ -210,6 +158,8 @@ export async function setup(
       .run(ch.id, message.id, g.id);
     return "Verification panel ready in <#" + ch.id + ">.";
   }
+  if (sub !== "matchmaking")
+    throw new UserError("Register the current Hula commands and try again.");
   const verified = maps.find((m) => m.active && m.slot === "verified");
   if (!verified) throw new UserError("Map the verified role first.");
   safeRole(await g.roles.fetch(verified.role));
@@ -219,8 +169,7 @@ export async function setup(
     (notify.id === g.id ||
       notify.managed ||
       !notify.mentionable ||
-      maps.some((m) => m.role === notify.id) ||
-      rules.some((rule) => rule.role === notify.id))
+      maps.some((m) => m.role === notify.id))
   )
     throw new UserError("Select a separate, mentionable opt-in role.");
   const channelId = opts.getChannel("channel")?.id ?? cfg.lf_channel,
