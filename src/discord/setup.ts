@@ -115,6 +115,7 @@ export async function setup(
       if (picked)
         await channel.permissionOverwrites.edit(picked.id, {
           ViewChannel: true,
+          SendMessages: true,
           ReadMessageHistory: true,
           UseApplicationCommands: true,
         });
@@ -202,6 +203,7 @@ export async function setup(
     });
     await ch.permissionOverwrites.edit(verified.role, {
       ViewChannel: true,
+      SendMessages: true,
       ReadMessageHistory: true,
       UseApplicationCommands: true,
     });
@@ -215,6 +217,7 @@ export async function setup(
           id: verified.role,
           allow: [
             P.ViewChannel,
+            P.SendMessages,
             P.ReadMessageHistory,
             P.UseApplicationCommands,
           ],

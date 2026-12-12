@@ -7,6 +7,58 @@ beforeEach(() => {
   f = fixture();
 });
 afterEach(() => f.store.db.close());
+it("creates a private LF channel with a usable command composer for Verified members", async () => {
+  const { PermissionFlagsBits: P } = await import("discord.js");
+  const me = { id: "bot" };
+  const channel = {
+    id: "lf",
+    guild: { members: { me } },
+    permissionsFor: () => ({ has: () => true }),
+  };
+  const create = vi.fn(async () => channel);
+  const guild = {
+    id: "guild",
+    roles: {
+      fetch: async () => ({
+        id: "verified-role",
+        guild: { id: "guild" },
+        managed: false,
+        editable: true,
+        permissions: { bitfield: 0n },
+      }),
+    },
+    members: { fetchMe: async () => me },
+    channels: { create },
+  };
+  const interaction = {
+    guild,
+    options: {
+      getSubcommand: () => "matchmaking",
+      getRole: () => null,
+      getChannel: () => null,
+    },
+  } as unknown as ChatInputCommandInteraction<"cached">;
+  await setup(interaction, f.store);
+  expect(create).toHaveBeenCalledWith(
+    expect.objectContaining({
+      permissionOverwrites: expect.arrayContaining([
+        expect.objectContaining({
+          id: "guild",
+          deny: expect.arrayContaining([P.ViewChannel]),
+        }),
+        expect.objectContaining({
+          id: "verified-role",
+          allow: expect.arrayContaining([
+            P.ViewChannel,
+            P.SendMessages,
+            P.UseApplicationCommands,
+          ]),
+        }),
+      ]),
+    }),
+  );
+  expect(f.store.guild("guild").lf_channel).toBe("lf");
+});
 it("updates the same persistent verification message and channel across repeated setup", async () => {
   const edit = vi.fn(async () => ({ id: "msg" }));
   const ch = {
