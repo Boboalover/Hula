@@ -9,6 +9,18 @@ export function log(
   const levels = ["info", "warn", "error"];
   if (levels.indexOf(level) < levels.indexOf(process.env.LOG_LEVEL || "info"))
     return;
+  if (process.stdout.isTTY) {
+    const fields = Object.entries(details).map(
+      ([key, value]) => key + "=" + value,
+    );
+    console.log(
+      new Date().toLocaleTimeString(),
+      level.toUpperCase(),
+      event.replaceAll("_", " "),
+      ...fields,
+    );
+    return;
+  }
   console.log(
     JSON.stringify({
       time: new Date().toISOString(),

@@ -3,6 +3,7 @@ import { providers } from "../src/integrations/providers.js";
 import { settings } from "../src/configuration.js";
 import { raw, uuid } from "./fixtures.js";
 const config = settings.parse({
+  ALLOWED_GUILD_IDS: "10000000000000001",
   DISCORD_TOKEN: "test-only",
   DISCORD_CLIENT_ID: "10000000000000000",
   HYPIXEL_API_KEY: "hypixel-fixture",

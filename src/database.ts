@@ -14,6 +14,11 @@ export interface Mapping {
   role: string;
   active: number;
 }
+export interface NotificationRule {
+  metric: "stars" | "fkdr";
+  minimum: number;
+  role: string;
+}
 export interface GuildConfig {
   panel_channel: string | null;
   panel_message: string | null;
@@ -71,6 +76,13 @@ export class Store {
     return this.db
       .prepare("SELECT slot,role,active FROM mappings WHERE guild=?")
       .all(g) as unknown as Mapping[];
+  }
+  notificationRules(g: string) {
+    return this.db
+      .prepare(
+        "SELECT metric,minimum,role FROM lf_notifications WHERE guild=? ORDER BY metric,minimum",
+      )
+      .all(g) as unknown as NotificationRule[];
   }
   link(g: string, u: string, uuid: string, ign: string) {
     this.guild(g);

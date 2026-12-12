@@ -1,15 +1,11 @@
 import {
   ChannelType,
-  InteractionContextType,
   PermissionFlagsBits,
   SlashCommandBuilder,
 } from "discord.js";
 import { modes } from "../modules/matchmaking.js";
 const cmd = (name: string, description: string) =>
-  new SlashCommandBuilder()
-    .setName(name)
-    .setDescription(description)
-    .setContexts(InteractionContextType.Guild);
+  new SlashCommandBuilder().setName(name).setDescription(description);
 const adminCmd = (name: string, description: string) =>
   cmd(name, description).setDefaultMemberPermissions(
     PermissionFlagsBits.Administrator,
@@ -53,6 +49,38 @@ export function commands(other: boolean) {
           .setMaxLength(300),
       ),
     adminCmd("setup", "Configure Hula in this server")
+      .addSubcommand((s) =>
+        s
+          .setName("notifications")
+          .setDescription(
+            "Map an exact LF minimum to an existing opt-in notification role",
+          )
+          .addStringOption((o) =>
+            o
+              .setName("metric")
+              .setDescription("Requirement")
+              .setRequired(true)
+              .addChoices(
+                { name: "Stars", value: "stars" },
+                { name: "Lifetime FKDR", value: "fkdr" },
+              ),
+          )
+          .addNumberOption((o) =>
+            o
+              .setName("minimum")
+              .setDescription("Exact minimum requested by the post")
+              .setMinValue(0)
+              .setMaxValue(1000000)
+              .setRequired(true),
+          )
+          .addRoleOption((o) =>
+            o
+              .setName("role")
+              .setDescription(
+                "Existing opt-in role; omit to remove this mapping",
+              ),
+          ),
+      )
       .addSubcommand((s) =>
         s
           .setName("status")

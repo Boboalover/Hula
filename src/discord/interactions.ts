@@ -21,9 +21,26 @@ import { memberPort, requireAdmin } from "./member.js";
 async function member(g: Guild, id: string) {
   return memberPort(await g.members.fetch({ user: id, force: true }));
 }
-export function interactions(store: Store, accounts: Accounts, other: boolean) {
+export function interactions(
+  store: Store,
+  accounts: Accounts,
+  other: boolean,
+  allowed: ReadonlySet<string>,
+) {
   const locks = new Busy();
   return async (i: Interaction) => {
+    if (!i.guildId || !allowed.has(i.guildId)) {
+      if (i.isRepliable()) {
+        await i
+          .reply({
+            content: "Hula is available only in its private community servers.",
+            flags: MessageFlags.Ephemeral,
+            allowedMentions: { parse: [] },
+          })
+          .catch(() => log("private_server_rejection_failed", "warn"));
+      }
+      return;
+    }
     if (
       !i.inCachedGuild() ||
       !(i.isChatInputCommand() || i.isButton() || i.isModalSubmit())
@@ -175,9 +192,6 @@ export function interactions(store: Store, accounts: Accounts, other: boolean) {
                 "The Verified role is required. Verify or use /refresh.",
               );
             checkSend(ch);
-            const notify = cfg.notify_role
-              ? g.roles.cache.get(cfg.notify_role)
-              : undefined;
             await publish(
               store,
               g.id,
@@ -189,7 +203,10 @@ export function interactions(store: Store, accounts: Accounts, other: boolean) {
                 message: i.options.getString("message") ?? undefined,
               },
               other,
-              notify?.mentionable && notify.id !== g.id ? notify.id : null,
+              (roleId) => {
+                const role = g.roles.cache.get(roleId);
+                return !!role && role.mentionable && !role.managed;
+              },
               (post) => ch.send({ ...post, nonce: i.id, enforceNonce: true }),
             );
             return (

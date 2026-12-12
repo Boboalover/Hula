@@ -5,6 +5,7 @@ import { providers } from "./integrations/providers.js";
 import { Accounts } from "./modules/accounts.js";
 import { interactions } from "./discord/interactions.js";
 import { log } from "./common.js";
+import { enforceGuilds } from "./discord/guilds.js";
 async function start() {
   const c = config(),
     store = new Store(c.DATABASE_PATH);
@@ -13,13 +14,19 @@ async function start() {
     allowedMentions: { parse: [], repliedUser: false },
   });
   const api = providers(c);
+  const stopGuildSweep = enforceGuilds(client, c.ALLOWED_GUILD_IDS);
   client.on(
     Events.InteractionCreate,
-    interactions(store, new Accounts(store, api), c.LF_OTHER),
+    interactions(
+      store,
+      new Accounts(store, api),
+      c.LF_OTHER,
+      c.ALLOWED_GUILD_IDS,
+    ),
   );
   client.once(Events.ClientReady, () =>
     log("ready", "info", {
-      hypixel: c.HYPIXEL_API_KEY ? "configured" : "pending",
+      hypixel: c.HYPIXEL_API_KEY ? "configured" : "unconfigured",
       urchin: api.tags ? "enabled" : "disabled",
     }),
   );
@@ -27,6 +34,7 @@ async function start() {
   const timer = setInterval(() => store.prune(), 300_000);
   timer.unref();
   const shutdown = () => {
+    stopGuildSweep();
     clearInterval(timer);
     void client.destroy();
   };

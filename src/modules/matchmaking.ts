@@ -1,6 +1,6 @@
 import { DiscordAPIError, escapeMarkdown } from "discord.js";
 import { z } from "zod";
-import { Store } from "../database.js";
+import { Store, type NotificationRule } from "../database.js";
 import { UserError, cooldownMs } from "../common.js";
 export const modes = ["Doubles", "3s", "4s", "4v4", "Other"] as const;
 export const lfInput = z.object({
@@ -16,6 +16,7 @@ export function lfPost(
   ign: string,
   input: LFInput,
   notify: string | null,
+  rules: readonly NotificationRule[] = [],
 ) {
   const requirements = [
     input.stars === undefined ? "" : input.stars + "+ ✫",
@@ -34,7 +35,14 @@ export function lfPost(
         input.message.replaceAll("@", "@\u200b").replaceAll("<", "‹"),
       ),
     });
-  const role = requirements.length ? null : notify;
+  let role = notify;
+  if (requirements.length) {
+    role =
+      requirements.length === 1
+        ? (rules.find((rule) => input[rule.metric] === rule.minimum)?.role ??
+          null)
+        : null;
+  }
   return {
     content: role ? "<@&" + role + ">" : undefined,
     allowedMentions: { parse: [] as never[], roles: role ? [role] : [] },
@@ -47,7 +55,7 @@ export async function publish(
   u: string,
   data: unknown,
   other: boolean,
-  notify: string | null,
+  canMention: (role: string) => boolean,
   send: (post: ReturnType<typeof lfPost>) => Promise<unknown>,
 ) {
   const a = store.account(g, u);
@@ -56,7 +64,15 @@ export async function publish(
   const parsed = lfInput.safeParse(data);
   if (!parsed.success || (!other && parsed.data.mode === "Other"))
     throw new UserError("Check the mode, requirements and message length.");
-  const post = lfPost(u, a.ign, parsed.data, notify);
+  const notify = store.guild(g).notify_role;
+  const usable = (id: string) => id !== g && canMention(id);
+  const post = lfPost(
+    u,
+    a.ign,
+    parsed.data,
+    notify && usable(notify) ? notify : null,
+    store.notificationRules(g).filter((rule) => usable(rule.role)),
+  );
   store.transaction(() => {
     store.checkCooldown(g, u, "lf");
     store.until(g, u, "lf", Date.now() + cooldownMs);

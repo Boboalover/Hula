@@ -4,9 +4,13 @@ A lightweight Hypixel BedWars verification, reputation and matchmaking Discord b
 
 Members link a Minecraft Java account through Hypixel social settings, receive their server’s existing BedWars roles, and use `/lf` to find teammates. LF posts identify the author so members can contact each other directly. Hula is an independent community project, unaffiliated with Hypixel, Mojang, Discord and Urchin.
 
-## Run locally
+## Host on Windows 11
 
-Use Node.js 24 LTS (24.17 or newer in the 24.x line) and npm. From the repository directory, copy `.env.example` to `.env` and set `DISCORD_TOKEN` and `DISCORD_CLIENT_ID` for a dedicated Hula application. Add the Hypixel key when Hula's application is approved. A missing key leaves Discord setup and existing members’ matchmaking available.
+Install Node.js 24.17+ from the 24.x line with npm, and Git for Windows. Clone this private repository into a folder owned by your Windows user. Double-click `setup.bat`, edit the local `.env`, run `register.bat`, then `start.bat`. Existing hosts upgrading from global commands should run the one-time registration migration. [Windows installation, updates and migration](docs/windows.md)
+
+## Run from a terminal
+
+Use Node.js 24 LTS (24.17 or newer in the 24.x line) and npm. For a new installation, copy `.env.example` to `.env`. Set `DISCORD_TOKEN`, `DISCORD_CLIENT_ID` and `ALLOWED_GUILD_IDS`. Enter the exact server IDs for the community and any staging server, separated by commas. Hula automatically leaves other servers. The previous Hypixel application was withdrawn. Leave the key blank until the replacement application is approved. Discord setup and existing members’ matchmaking work independently.
 
 ```sh
 npm ci
@@ -15,7 +19,7 @@ npm run register
 npm start
 ```
 
-Registration publishes Hula's global guild-context command definitions. Run it on installation and when command definitions or `LF_OTHER` change. Database migrations run on startup. See [server setup and API configuration](docs/configuration.md).
+Registration publishes commands separately in each allowed guild. Run it on installation and when commands, the guild list or `LF_OTHER` change. Existing installations can register locally scoped commands and remove the old global definitions with `npm run register -- --clear-global`. Restart Hula after editing its environment. Database migrations run on startup. [Server setup and API configuration](docs/configuration.md)
 
 ## Run with Docker
 

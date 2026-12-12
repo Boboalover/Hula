@@ -48,7 +48,7 @@ describe("looking for party", () => {
           "123",
           { mode: "Doubles" },
           false,
-          null,
+          () => false,
           send,
         );
       const r = await Promise.allSettled([post(), post()]);
@@ -68,7 +68,7 @@ describe("looking for party", () => {
             "123",
             { mode: "3s" },
             false,
-            null,
+            () => false,
             send,
           ),
         ).rejects.toThrow("Try again");
@@ -85,11 +85,27 @@ describe("looking for party", () => {
     try {
       const send = vi.fn();
       await expect(
-        publish(f.store, "guild", "123", { mode: "4s" }, false, null, send),
+        publish(
+          f.store,
+          "guild",
+          "123",
+          { mode: "4s" },
+          false,
+          () => false,
+          send,
+        ),
       ).rejects.toThrow("Verify");
       await f.accounts.verify(f.m, "BridgeFern");
       await expect(
-        publish(f.store, "guild", "123", { mode: "Other" }, false, null, send),
+        publish(
+          f.store,
+          "guild",
+          "123",
+          { mode: "Other" },
+          false,
+          () => false,
+          send,
+        ),
       ).rejects.toThrow("mode");
       expect(send).not.toHaveBeenCalled();
     } finally {
@@ -115,7 +131,7 @@ describe("looking for party", () => {
           "123",
           { mode: "4s" },
           false,
-          null,
+          () => false,
           async () => {
             throw error;
           },

@@ -213,7 +213,12 @@ describe("account lifecycle", () => {
       editReply,
       deferred: true,
     };
-    await interactions(f.store, f.accounts, false)(i as unknown as Interaction);
+    await interactions(
+      f.store,
+      f.accounts,
+      false,
+      new Set(["guild"]),
+    )({ ...i, guildId: "guild" } as unknown as Interaction);
     expect(editReply.mock.calls[0]?.[0].embeds[0].description).toContain(
       "administrator",
     );
