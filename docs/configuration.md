@@ -4,7 +4,7 @@
 
 Set **Public Bot** off in the Developer Portal, enable **Guild Install** and disable **User Install**. Install Hula only in the listed community and staging guilds. In Discord, enable Developer Mode, right-click each server icon and choose **Copy Server ID**. Add the IDs to `ALLOWED_GUILD_IDS` before starting the process. Hula validates the entire list before opening SQLite or connecting, rejects DMs and unlisted guild interactions, and leaves unlisted guilds during startup and on new installations. An unsuccessful leave is retried while the bot remains connected. Removing an ID and restarting causes Hula to leave that server. Re-adding it requires a new invitation and registration.
 
-Create a dedicated application and bot named Hula in the Developer Portal. Install it to the community server with the `bot` and `applications.commands` scopes. Enable the Guilds intent only. Place Hula's highest role above every role it manages and above members whose nicknames it updates. Discord protects the server owner’s nickname. [Developer Portal](https://discord.com/developers/applications) · [Discord permissions and hierarchy](https://docs.discord.com/developers/topics/permissions)
+Create a dedicated application and bot named Hula in the Developer Portal. Install it to the community server with the `bot` and `applications.commands` scopes. Hula uses the standard Guilds and Guild Messages intents. Leave Message Content and other privileged intents off. Place Hula's highest role above every role it manages and above members whose nicknames it updates. Discord protects the server owner’s nickname. [Developer Portal](https://discord.com/developers/applications) · [Discord permissions and hierarchy](https://docs.discord.com/developers/topics/permissions)
 
 | Permission                               | Use                                                                              |
 | ---------------------------------------- | -------------------------------------------------------------------------------- |
@@ -12,9 +12,9 @@ Create a dedicated application and bot named Hula in the Developer Portal. Insta
 | Read Message History                     | Locate and update the existing panel                                             |
 | Manage Roles                             | Assign/remove individual mapped roles, configure hoisting and channel overwrites |
 | Manage Nicknames                         | Synchronize Minecraft IGNs                                                       |
-| Manage Channels                          | Create the dedicated LF text channel when one is not supplied                    |
+| Manage Channels                          | Create the LF channel or update its topic                                        |
 
-Keep Administrator off for the bot. The human running setup or moderation commands needs Administrator. Hula checks that permission again when it receives the interaction.
+Grant Hula **Manage Messages** in the configured LF channel. Existing channels can grant it through a channel override. Automatic channel creation requires Manage Messages and Manage Channels at server level. Keep Administrator off for the bot. The human running setup or moderation commands needs Administrator. Hula checks that permission again when it receives the interaction.
 
 1. Prepare the Verified role and existing star/FKDR roles. Use regular member roles with basic chat or voice permissions. Keep staff permissions and private staff-channel grants on separate roles. Keep the verification channel visible to newcomers.
 2. Run `/setup roles slot:verified role:@Verified`. Select roles from Discord's picker. Hula stores their IDs.
@@ -23,6 +23,12 @@ Keep Administrator off for the bot. The human running setup or moderation comman
 5. Run `/setup matchmaking` to create a gated `#looking-for-party` channel. Supply `channel` to use an existing dedicated text channel. Setup denies View Channel for everyone, grants visibility to Verified and preserves Hula’s access. Resolve other explicit visibility grants before setup. Verified members receive Send Messages and Use Application Commands so the Discord composer can submit /lf.
 6. Select the mentionable **BedWars** role under `notify` in `/setup matchmaking`. Omit it to disable LF pings.
 7. Run `/setup verification channel:#verify` to publish the persistent panel. Repeat to update it or replace a deleted message. `/setup status` shows bindings. Discord makes the root of a command with subcommands non-invocable, so entering `/setup` opens its choices. [Discord subcommands](https://docs.discord.com/developers/interactions/application-commands#subcommands-and-subcommand-groups)
+
+## Welcome roles and the LF channel
+
+Map a separate welcome role below Hula using `/setup roles slot:unverified role:@Unverified`. A welcome bot can assign it on join. Hula removes it after automatic or administrator-assisted verification and on refresh. Both unlink commands restore the current mapping for members still in the server. Omit the role to retire the mapping. The optional mapping uses the existing SQLite role table. Review the verification roles with `/setup status`.
+
+Use `/setup matchmaking channel:#looking-for-party notify:@BedWars` to validate permissions and set the channel topic. Include your existing notification role if you want to keep pings enabled. The topic directs members to use `/lf`. The Guild Messages listener ignores bots, webhooks, system messages, other channels and unlisted servers. It removes ordinary human messages, including those from administrators, before posting a public reminder that mentions only the author. The reminder has a five-second deletion timer and a five-second per-member cooldown. Additional messages during the cooldown are still removed. Discord latency and outages can delay or prevent cleanup. The bot uses message metadata and requires no Message Content access.
 
 ## BedWars notifications
 

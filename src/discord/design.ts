@@ -77,7 +77,7 @@ export const help = () =>
     {
       name: "Finding teammates",
       value:
-        "Post with **/lf** in the matchmaking channel. Include a mode and any requirements, then contact the author directly. You can post every 30 minutes.",
+        "Use **/lf** for every matchmaking request. Hula removes regular messages in this channel. You can post every 30 minutes. Contact the author directly.",
     },
     {
       name: "Updating roles",
@@ -165,8 +165,8 @@ export function setupStatus(
   const groups = new Map<string, string[]>();
   for (const m of rows.slice((page - 1) * 12, page * 12)) {
     const group =
-      m.slot === "verified"
-        ? "Verification role"
+      m.slot === "verified" || m.slot === "unverified"
+        ? "Verification roles"
         : m.slot.startsWith("stars:")
           ? "Star brackets"
           : m.slot.startsWith("fkdr:")

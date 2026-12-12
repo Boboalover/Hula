@@ -93,6 +93,15 @@ export class Accounts {
   ): Promise<SyncResult> {
     const maps = this.store.mappings(m.guild);
     const core = roles(maps, p, undefined);
+    // Keep the welcome role until all required Discord writes have succeeded.
+    const welcome = maps.filter(
+      (row) => row.slot === "unverified" && m.roleIds.has(row.role),
+    );
+    if (welcome.length)
+      m.check(
+        welcome.map((row) => row.role),
+        false,
+      );
     await apply(m, core.managed, core.wanted, p.ign);
     this.store.transaction(() => {
       this.store.db
@@ -105,6 +114,7 @@ export class Accounts {
           .prepare("INSERT OR REPLACE INTO profiles VALUES (?,?,?,?,?,?)")
           .run(m.guild, m.id, p.stars, p.kills, p.deaths, Date.now() + 300_000);
     });
+    for (const row of welcome) await m.remove(row.role);
     const result: SyncResult = {
       ign: p.ign,
       member: m.id,
@@ -136,13 +146,13 @@ export class Accounts {
         plan.wanted.filter((r) => repRoles.includes(r)),
         undefined,
       );
+      this.store.db
+        .prepare("INSERT OR REPLACE INTO reputation VALUES (?,?,?,?)")
+        .run(m.guild, m.id, JSON.stringify(tags), Date.now());
     } catch {
       log("reputation_roles_incomplete", "warn");
       return { ...result, reputation: "incomplete" };
     }
-    this.store.db
-      .prepare("INSERT OR REPLACE INTO reputation VALUES (?,?,?,?)")
-      .run(m.guild, m.id, JSON.stringify(tags), Date.now());
     return { ...result, reputation: "updated" };
   }
   async unlink(m: MemberPort) {
@@ -157,15 +167,12 @@ export class Accounts {
       )
       .all(m.guild, m.id)
       .map((r) => String(r.role));
+    const maps = this.store.mappings(m.guild);
+    const welcome = maps.find((row) => row.active && row.slot === "unverified");
     await apply(
       m,
-      [
-        ...new Set([
-          ...this.store.mappings(m.guild).map((r) => r.role),
-          ...optedIn,
-        ]),
-      ],
-      [],
+      [...new Set([...maps.map((r) => r.role), ...optedIn])],
+      welcome ? [welcome.role] : [],
       m.nickname === a.ign ? null : undefined,
     );
     this.erase(m.guild, m.id);

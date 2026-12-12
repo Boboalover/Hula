@@ -7,9 +7,43 @@ beforeEach(() => {
   f = fixture();
 });
 afterEach(() => f.store.db.close());
+it("rejects an existing LF channel without Manage Messages before editing it", async () => {
+  const edit = vi.fn();
+  const channel = {
+    type: ChannelType.GuildText,
+    id: "lf",
+    permissionsFor: () => ({ has: () => false }),
+    permissionOverwrites: { edit },
+  };
+  const guild = {
+    id: "guild",
+    roles: {
+      fetch: async () => ({
+        id: "verified-role",
+        guild: { id: "guild" },
+        managed: false,
+        editable: true,
+        permissions: { bitfield: 0n },
+      }),
+    },
+    members: { fetchMe: async () => ({ id: "bot" }) },
+    channels: { fetch: async () => channel },
+  };
+  const i = {
+    guild,
+    options: {
+      getSubcommand: () => "matchmaking",
+      getRole: () => null,
+      getChannel: () => channel,
+    },
+  } as unknown as ChatInputCommandInteraction<"cached">;
+  await expect(setup(i, f.store)).rejects.toThrow("Manage Messages");
+  expect(edit).not.toHaveBeenCalled();
+  expect(f.store.guild("guild").lf_channel).toBeNull();
+});
 it("creates a private LF channel with a usable command composer for Verified members", async () => {
   const { PermissionFlagsBits: P } = await import("discord.js");
-  const me = { id: "bot" };
+  const me = { id: "bot", permissions: { has: () => true } };
   const channel = {
     id: "lf",
     guild: { members: { me } },
@@ -41,6 +75,7 @@ it("creates a private LF channel with a usable command composer for Verified mem
   await setup(interaction, f.store);
   expect(create).toHaveBeenCalledWith(
     expect.objectContaining({
+      topic: expect.stringContaining("/lf"),
       permissionOverwrites: expect.arrayContaining([
         expect.objectContaining({
           id: "guild",

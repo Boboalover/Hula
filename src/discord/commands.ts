@@ -100,7 +100,7 @@ export function commands(other: boolean) {
             o
               .setName("slot")
               .setDescription(
-                "verified, stars:100, fkdr:3, tagged, or tag:S (BC, CC, CONF, RN, C)",
+                "verified, unverified, stars:100, fkdr:3, tagged, or tag:S (BC, CC, CONF, RN, C)",
               )
               .setMaxLength(40)
               .setRequired(true),

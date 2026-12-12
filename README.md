@@ -46,6 +46,8 @@ A server administrator can run `/admin verify member:@member ign:BridgeFern` whe
 
 ## Member commands
 
+Use `/lf` for matchmaking requests. Hula removes regular human messages in the configured channel and displays a five-second reminder. Grant **Manage Messages** there and **Manage Channels** for topic setup. The optional `unverified` role works with welcome bots. [Role and channel configuration](docs/configuration.md)
+
 | Action                         | Result                                                                             |
 | ------------------------------ | ---------------------------------------------------------------------------------- |
 | Verify button                  | Opens a private IGN modal. A matching Hypixel Discord link associates the account. |

@@ -13,6 +13,8 @@ import { UserError } from "../common.js";
 import type { Store } from "../database.js";
 import { safeRole } from "./member.js";
 import { verificationCards, setupStatus } from "./design.js";
+const lfTopic =
+  "Use /lf to find BedWars teammates. Hula removes regular messages. Contact the author directly.";
 export const panel = {
   embeds: verificationCards(),
   components: [
@@ -26,11 +28,12 @@ export const panel = {
 };
 export function slotName(input: string) {
   const s = input.trim();
-  if (/^(verified|tagged|tag:(S|BC|CC|CONF|RN|C))$/.test(s)) return s;
+  if (/^(verified|unverified|tagged|tag:(S|BC|CC|CONF|RN|C))$/.test(s))
+    return s;
   const match = /^(stars|fkdr):(\d{1,7}(?:\.\d{1,4})?)$/.exec(s);
   if (!match || (match[1] === "stars" && !Number.isInteger(Number(match[2]))))
     throw new UserError(
-      "Invalid slot. Use verified, stars:0, fkdr:0, tagged or a supported tag code.",
+      "Invalid slot. Use verified, unverified, stars:0, fkdr:0, tagged or a supported tag code.",
     );
   return match[1] + ":" + Number(match[2]);
 }
@@ -172,6 +175,13 @@ export async function setup(
     ch = await textChannel(g, channelId);
     if (ch.id === cfg.panel_channel)
       throw new UserError("Choose a separate LF channel.");
+    const permissions = ch.permissionsFor(me);
+    if (!permissions.has(P.ManageMessages))
+      throw new UserError(
+        "Grant Hula Manage Messages in the LF channel and rerun setup.",
+      );
+    if (ch.topic !== lfTopic && !permissions.has(P.ManageChannels))
+      throw new UserError("Grant Hula Manage Channels to update the LF topic.");
     if (
       ch.permissionOverwrites.cache.some(
         (o) =>
@@ -197,9 +207,15 @@ export async function setup(
       ReadMessageHistory: true,
       UseApplicationCommands: true,
     });
+    if (ch.topic !== lfTopic) await ch.setTopic(lfTopic);
   } else {
+    if (!me.permissions.has([P.ManageChannels, P.ManageMessages]))
+      throw new UserError(
+        "Creating the LF channel requires Manage Channels and Manage Messages. You can also configure an existing channel with these permissions.",
+      );
     ch = await g.channels.create({
       name: "looking-for-party",
+      topic: lfTopic,
       type: ChannelType.GuildText,
       permissionOverwrites: [
         { id: g.id, deny: [P.ViewChannel, P.SendMessages] },
@@ -217,6 +233,10 @@ export async function setup(
     });
   }
   checkSend(ch);
+  if (!ch.permissionsFor(me).has(P.ManageMessages))
+    throw new UserError(
+      "Grant Hula Manage Messages in the LF channel and rerun setup.",
+    );
   store.db
     .prepare("UPDATE guilds SET lf_channel=?,notify_role=? WHERE guild=?")
     .run(ch.id, notify?.id ?? null, g.id);

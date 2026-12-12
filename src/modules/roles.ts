@@ -52,8 +52,9 @@ export function roles(
   const managed = maps
     .filter(
       (m) =>
-        tags !== undefined ||
-        !(m.slot === "tagged" || m.slot.startsWith("tag:")),
+        m.slot !== "unverified" &&
+        (tags !== undefined ||
+          !(m.slot === "tagged" || m.slot.startsWith("tag:"))),
     )
     .map((m) => m.role);
   return { managed, wanted, stars, fkdr: ratio, verified };

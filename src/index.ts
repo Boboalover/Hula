@@ -6,15 +6,20 @@ import { Accounts } from "./modules/accounts.js";
 import { interactions } from "./discord/interactions.js";
 import { log } from "./common.js";
 import { enforceGuilds } from "./discord/guilds.js";
+import { enforceMatchmaking } from "./discord/lf-channel.js";
 async function start() {
   const c = config(),
     store = new Store(c.DATABASE_PATH);
   const client = new Client({
-    intents: [GatewayIntentBits.Guilds],
+    intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages],
     allowedMentions: { parse: [], repliedUser: false },
   });
   const api = providers(c);
   const stopGuildSweep = enforceGuilds(client, c.ALLOWED_GUILD_IDS);
+  client.on(
+    Events.MessageCreate,
+    enforceMatchmaking(store, c.ALLOWED_GUILD_IDS),
+  );
   client.on(
     Events.InteractionCreate,
     interactions(
