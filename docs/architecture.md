@@ -6,7 +6,7 @@ Discord interactions enter through `src/discord`. The accounts service depends o
 
 The Verify panel uses a stable component ID and a persisted channel/message pair. The modal resolves the IGN, checks the UUID returned by Hypixel, and compares the linked Discord username with the requesting account's username (including its discriminator on legacy accounts). Verification reads the current social link each time. The Discord display name and server nickname cannot establish identity.
 
-SQLite enforces one association per UUID and one per Discord member within each guild. A proven association enters `syncing` before Discord mutations. Success marks it active. LF also checks the member's Verified role. Role updates use individual Discord role operations and check the role hierarchy and permitted role IDs. Retry Verify or admin refresh to repair a partial sync.
+SQLite enforces one association per UUID and one per Discord member within each guild. Across guilds, only the same Discord owner can associate that UUID while a link exists. A proven association enters `syncing` before Discord mutations. Success marks it active. LF also checks the member's Verified role. Role updates use individual Discord role operations and check the role hierarchy and permitted role IDs. Retry Verify or admin refresh to repair a partial sync.
 
 Lower bounds are inclusive. The largest lower bound at or below the unrounded statistic wins. Missing player stat counters default to zero. A missing player or malformed counter is an error. For zero deaths, zero kills uses the lowest bracket and positive kills use the highest bracket. This zero-death convention is a community configuration decision to review at launch.
 

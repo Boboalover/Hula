@@ -25,7 +25,10 @@ export class Accounts {
       throw new UserError(
         "Add your Discord username in Hypixel social settings, then try Verify again.",
       );
-    if (p.discord.toLowerCase() !== m.username.toLowerCase())
+    const matches = m.username.includes("#")
+      ? p.discord === m.username
+      : p.discord.toLowerCase() === m.username.toLowerCase();
+    if (!matches)
       throw new UserError(
         "The linked Discord username differs from yours. Check your username in Hypixel social settings.",
       );

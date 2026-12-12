@@ -57,6 +57,25 @@ describe("account lifecycle", () => {
     );
     expect(f.api.player).not.toHaveBeenCalled();
   });
+  it("keeps a UUID with one Discord owner across guilds", async () => {
+    await f.accounts.verify(f.m, "BridgeFern");
+    expect(() =>
+      f.store.link("second-guild", "another-user", uuid, "BridgeFern"),
+    ).toThrow("association already exists");
+    expect(f.store.link("second-guild", f.m.id, uuid, "BridgeFern").uuid).toBe(
+      uuid,
+    );
+  });
+  it("requires the exact discriminator and case of a legacy Discord tag", async () => {
+    f.m.username = "BridgeFern#1234";
+    f.api.player.mockResolvedValue({
+      ...parsePlayer(raw, uuid),
+      discord: "bridgefern#1234",
+    });
+    await expect(f.accounts.verify(f.m, "BridgeFern")).rejects.toThrow(
+      "differs",
+    );
+  });
   it("preserves UUID uniqueness when two members submit concurrently", async () => {
     const r = await Promise.allSettled([
       f.accounts.verify(f.m, "BridgeFern"),
