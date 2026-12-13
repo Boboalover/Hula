@@ -1,4 +1,5 @@
 import { Client, Events, GatewayIntentBits } from "discord.js";
+import { symbols } from "./discord/ui.js";
 import { config } from "./configuration.js";
 import { Store } from "./database.js";
 import { providers } from "./integrations/providers.js";
@@ -29,12 +30,20 @@ async function start() {
       c.ALLOWED_GUILD_IDS,
     ),
   );
-  client.once(Events.ClientReady, () =>
+  client.once(Events.ClientReady, (ready) => {
+    void ready.application.emojis
+      .fetch()
+      .then((list) => {
+        for (const e of list.values())
+          if (e.name?.startsWith("hula_")) symbols.set(e.name, e.id);
+      })
+      .catch(() => log("using_unicode_icons", "warn"));
+
     log("ready", "info", {
       hypixel: c.HYPIXEL_API_KEY ? "configured" : "unconfigured",
       urchin: api.tags ? "enabled" : "disabled",
-    }),
-  );
+    });
+  });
   client.on(Events.Error, () => log("discord_client_error", "error"));
   const timer = setInterval(() => store.prune(), 300_000);
   timer.unref();

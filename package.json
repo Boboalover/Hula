@@ -14,6 +14,7 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "start": "node --env-file-if-exists=.env dist/index.js",
+    "emojis": "node --env-file-if-exists=.env dist/emojis.js",
     "register": "node --env-file-if-exists=.env dist/register.js"
   },
   "dependencies": {

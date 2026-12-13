@@ -1,0 +1,172 @@
+{
+  "icons": [
+    {
+      "name": "hula_verify",
+      "fallback": "✓",
+      "source": "icons/verify.svg",
+      "file": "icons/verify.png"
+    },
+    {
+      "name": "hula_linked",
+      "fallback": "↗",
+      "source": "icons/linked.svg",
+      "file": "icons/linked.png"
+    },
+    {
+      "name": "hula_success",
+      "fallback": "✓",
+      "source": "icons/success.svg",
+      "file": "icons/success.png"
+    },
+    {
+      "name": "hula_failure",
+      "fallback": "×",
+      "source": "icons/failure.svg",
+      "file": "icons/failure.png"
+    },
+    {
+      "name": "hula_shield",
+      "fallback": "◆",
+      "source": "icons/shield.svg",
+      "file": "icons/shield.png"
+    },
+    {
+      "name": "hula_bedwars",
+      "fallback": "✦",
+      "source": "icons/bedwars.svg",
+      "file": "icons/bedwars.png"
+    },
+    {
+      "name": "hula_refresh",
+      "fallback": "↻",
+      "source": "icons/refresh.svg",
+      "file": "icons/refresh.png"
+    },
+    {
+      "name": "hula_clock",
+      "fallback": "◷",
+      "source": "icons/clock.svg",
+      "file": "icons/clock.png"
+    },
+    {
+      "name": "hula_notifications",
+      "fallback": "◉",
+      "source": "icons/notifications.svg",
+      "file": "icons/notifications.png"
+    },
+    {
+      "name": "hula_account",
+      "fallback": "●",
+      "source": "icons/account.svg",
+      "file": "icons/account.png"
+    },
+    {
+      "name": "hula_settings",
+      "fallback": "☷",
+      "source": "icons/settings.svg",
+      "file": "icons/settings.png"
+    },
+    {
+      "name": "hula_help",
+      "fallback": "?",
+      "source": "icons/help.svg",
+      "file": "icons/help.png"
+    },
+    {
+      "name": "hula_database",
+      "fallback": "▤",
+      "source": "icons/database.svg",
+      "file": "icons/database.png"
+    },
+    {
+      "name": "hula_edit",
+      "fallback": "✎",
+      "source": "icons/edit.svg",
+      "file": "icons/edit.png"
+    },
+    {
+      "name": "hula_close",
+      "fallback": "×",
+      "source": "icons/close.svg",
+      "file": "icons/close.png"
+    },
+    {
+      "name": "hula_found",
+      "fallback": "✓",
+      "source": "icons/found.svg",
+      "file": "icons/found.png"
+    },
+    {
+      "name": "hula_warning",
+      "fallback": "!",
+      "source": "icons/warning.svg",
+      "file": "icons/warning.png"
+    },
+    {
+      "name": "hula_connection",
+      "fallback": "◈",
+      "source": "icons/connection.svg",
+      "file": "icons/connection.png"
+    },
+    {
+      "name": "hula_prestige",
+      "fallback": "✧",
+      "source": "icons/prestige.svg",
+      "file": "icons/prestige.png"
+    },
+    {
+      "name": "hula_fkdr",
+      "fallback": "◇",
+      "source": "icons/fkdr.svg",
+      "file": "icons/fkdr.png"
+    },
+    {
+      "name": "hula_tagged",
+      "fallback": "◆",
+      "source": "icons/tagged.svg",
+      "file": "icons/tagged.png"
+    },
+    {
+      "name": "hula_sniper",
+      "fallback": "◎",
+      "source": "icons/sniper.svg",
+      "file": "icons/sniper.png"
+    },
+    {
+      "name": "hula_blatant",
+      "fallback": "!!",
+      "source": "icons/blatant.svg",
+      "file": "icons/blatant.png"
+    },
+    {
+      "name": "hula_closet",
+      "fallback": "◑",
+      "source": "icons/closet.svg",
+      "file": "icons/closet.png"
+    },
+    {
+      "name": "hula_confirmed",
+      "fallback": "!",
+      "source": "icons/confirmed.svg",
+      "file": "icons/confirmed.png"
+    },
+    {
+      "name": "hula_replays",
+      "fallback": "▷",
+      "source": "icons/replays.svg",
+      "file": "icons/replays.png"
+    },
+    {
+      "name": "hula_caution",
+      "fallback": "!",
+      "source": "icons/caution.svg",
+      "file": "icons/caution.png"
+    }
+  ],
+  "banners": {
+    "connect": "Connect your account",
+    "account": "Your account",
+    "welcome": "Welcome to Hula",
+    "control": "Hula Control Center"
+  }
+}
