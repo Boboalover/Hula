@@ -10,6 +10,7 @@ import {
   type Interaction,
   type Guild,
 } from "discord.js";
+import { Plans, differences, snapshot } from "./config-tools.js";
 import { control, memberReport } from "./control.js";
 import { audit } from "./logs.js";
 import type { MemberPort } from "../modules/roles.js";
@@ -41,7 +42,8 @@ export function interactions(
   other: boolean,
   allowed: ReadonlySet<string>,
 ) {
-  const locks = new Busy(),
+  const plans = new Plans(),
+    locks = new Busy(),
     sessions = new Sessions(store);
   const ephemeral = MessageFlags.Ephemeral;
   return async (i: Interaction) => {
@@ -152,9 +154,14 @@ export function interactions(
       if (
         i.isButton() &&
         session &&
-        ["cancel", "unlink", "admin-unlink", "lf-close"].includes(
-          session.action,
-        )
+        [
+          "cancel",
+          "unlink",
+          "admin-unlink",
+          "lf-close",
+          "admin-apply",
+          "admin-cancel",
+        ].includes(session.action)
       )
         await i.deferUpdate();
       else await i.deferReply({ flags: ephemeral });
@@ -171,7 +178,7 @@ export function interactions(
       if (
         cmd === "admin" ||
         cmd === "setup" ||
-        session?.action === "admin-unlink"
+        session?.action.startsWith("admin-")
       )
         authorize();
       if (
@@ -193,6 +200,15 @@ export function interactions(
       if (i.isChatInputCommand() && cmd === "setup") {
         const sub = i.options.getSubcommand();
         if (
+          ["export", "import", "prestiges", "fkdr", "reputation"].includes(sub)
+        ) {
+          const preview = await locks.run(g.id + ":setup", () =>
+            plans.preview(store, i, sessions),
+          );
+          await i.editReply(preview);
+          return;
+        }
+        if (
           sub === "validate" ||
           (sub === "status" && !i.options.getInteger("page"))
         ) {
@@ -207,15 +223,46 @@ export function interactions(
           );
           return;
         }
+        const before = snapshot(store, g.id);
         await send(
           await locks.run(g.id + ":setup", () => setup(i, store)),
           "Server setup updated",
         );
         if (sub !== "status")
-          void audit(store, g, "Configuration changed", "/setup " + sub, uid);
+          void audit(
+            store,
+            g,
+            "Configuration changed",
+            "/setup " +
+              sub +
+              "\n" +
+              differences(before, snapshot(store, g.id)).join("\n"),
+            uid,
+          );
         return;
       }
-      if (i.isButton() && session?.action === "cancel") {
+      if (i.isButton() && session?.action === "admin-apply") {
+        const diff = await locks.run(g.id + ":setup", async () =>
+          plans.apply(store, g, i.customId),
+        );
+        void audit(store, g, "Configuration applied", diff.join("\n"), uid);
+        await i.editReply({
+          ...screen(
+            card(
+              "success",
+              "Configuration saved",
+              diff.length +
+                " changes applied. Check /setup validate and republish the panel if its channel changed.",
+            ),
+          ),
+          attachments: [],
+        });
+        return;
+      }
+      if (
+        i.isButton() &&
+        (session?.action === "cancel" || session?.action === "admin-cancel")
+      ) {
         await send("No changes were made.", "Cancelled");
         return;
       }
@@ -313,6 +360,7 @@ export function interactions(
       const result = await locks.run<Screen | APIEmbed | string>(
         g.id + ":" + id,
         async () => {
+          if (session) sessions.assertCurrent(session);
           if (action === "account" || action === "help")
             return personal(
               store,

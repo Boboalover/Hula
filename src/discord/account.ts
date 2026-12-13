@@ -93,6 +93,13 @@ export class Sessions {
       return key;
     };
   }
+  assertCurrent(s: Session) {
+    if (
+      s.expires <= Date.now() ||
+      this.version(s.guild, s.target) !== s.version
+    )
+      throw new UserError("This account changed. Reopen My Account.");
+  }
   take(key: string, g: string, u: string) {
     const s = this.pending.get(key);
     if (

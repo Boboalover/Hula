@@ -58,8 +58,14 @@ export async function setup(
     sub = opts.getSubcommand(),
     cfg = store.guild(g.id),
     maps = store.mappings(g.id);
+  function confirm(reason: string) {
+    if (!opts.getBoolean("confirm"))
+      throw new UserError(reason + " Repeat with confirm:true to proceed.");
+  }
   if (sub === "logs") {
     const id = opts.getChannel("channel")?.id;
+    if (cfg.log_channel && id !== cfg.log_channel)
+      confirm("This changes the log destination.");
     if (id) {
       if ([cfg.panel_channel, cfg.lf_channel].includes(id))
         throw new UserError("Use a separate staff channel.");
@@ -78,6 +84,8 @@ export async function setup(
     const slot = slotName(opts.getString("slot", true)),
       picked = opts.getRole("role");
     const previous = maps.find((m) => m.active && m.slot === slot);
+    if (previous && previous.role !== picked?.id)
+      confirm("This replaces or retires " + slot + ".");
     if (picked) {
       const r = safeRole(await g.roles.fetch(picked.id));
       if (
@@ -88,8 +96,10 @@ export async function setup(
           "This role already has a different purpose in Hula.",
         );
       if (slot === "tagged" || slot.startsWith("tag:")) {
-        if (r.hoist !== (slot === "tagged"))
+        if (r.hoist !== (slot === "tagged")) {
+          confirm("This changes role hoisting.");
           await r.setHoist(slot === "tagged");
+        }
       }
     }
     if (
@@ -127,6 +137,8 @@ export async function setup(
   }
   if (sub === "verification") {
     const ch = await textChannel(g, opts.getChannel("channel", true).id);
+    if (cfg.panel_channel && cfg.panel_channel !== ch.id)
+      confirm("This disables the old panel.");
     checkSend(ch, true);
     if (ch.id === cfg.lf_channel || ch.id === cfg.log_channel)
       throw new UserError("Choose a separate verification channel.");
@@ -170,6 +182,11 @@ export async function setup(
     throw new UserError("Select a separate, mentionable opt-in role.");
   const channelId = opts.getChannel("channel")?.id ?? cfg.lf_channel,
     me = await g.members.fetchMe();
+  if (
+    (cfg.notify_role && cfg.notify_role !== notify?.id) ||
+    (cfg.lf_channel && cfg.lf_channel !== channelId)
+  )
+    confirm("This changes the LF channel or replaces or disables alerts.");
   if (notify) safeRole(await g.roles.fetch(notify.id));
   const allow = [
     P.ViewChannel,

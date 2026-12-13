@@ -132,6 +132,7 @@ it("rejects invalid bracket syntax and retains obsolete IDs for replacement", as
     options: {
       getSubcommand: () => "roles",
       getString: () => "stars:200",
+      getBoolean: () => true,
       getRole: () => role,
     },
   } as unknown as ChatInputCommandInteraction<"cached">;

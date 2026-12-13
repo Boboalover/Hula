@@ -50,13 +50,45 @@ export function commands(other: boolean) {
       ),
     adminCmd("setup", "Configure Hula in this server")
       .addSubcommand((s) =>
+        s.setName("prestiges").setDescription("Preview named prestige roles"),
+      )
+      .addSubcommand((s) =>
+        s.setName("fkdr").setDescription("Preview lifetime FKDR brackets"),
+      )
+      .addSubcommand((s) =>
+        s.setName("reputation").setDescription("Preview Urchin roles"),
+      )
+      .addSubcommand((s) =>
         s
           .setName("validate")
           .setDescription("Check configuration and permissions"),
       )
       .addSubcommand((s) =>
         s
+          .setName("export")
+          .setDescription("Download this server’s configuration"),
+      )
+      .addSubcommand((s) =>
+        s
+          .setName("import")
+          .setDescription("Review a configuration from this server")
+          .addAttachmentOption((o) =>
+            o
+              .setName("file")
+              .setDescription("Hula JSON export")
+              .setRequired(true),
+          ),
+      )
+      .addSubcommand((s) =>
+        s
           .setName("logs")
+          .addBooleanOption((o) =>
+            o
+              .setName("confirm")
+              .setDescription(
+                "Confirm replacing or retiring existing settings",
+              ),
+          )
           .setDescription(
             "Select a private administrator channel or omit to disable",
           )
@@ -88,11 +120,25 @@ export function commands(other: boolean) {
               .setDescription("Verification channel")
               .setRequired(true)
               .addChannelTypes(ChannelType.GuildText),
+          )
+          .addBooleanOption((o) =>
+            o
+              .setName("confirm")
+              .setDescription(
+                "Confirm replacing or retiring existing settings",
+              ),
           ),
       )
       .addSubcommand((s) =>
         s
           .setName("matchmaking")
+          .addBooleanOption((o) =>
+            o
+              .setName("confirm")
+              .setDescription(
+                "Confirm replacing or retiring existing settings",
+              ),
+          )
           .setDescription(
             "Configure the verified LF channel; omit channel to create or reuse it",
           )
@@ -127,6 +173,13 @@ export function commands(other: boolean) {
             o
               .setName("role")
               .setDescription("Existing role; omit to retire this mapping"),
+          )
+          .addBooleanOption((o) =>
+            o
+              .setName("confirm")
+              .setDescription(
+                "Confirm replacing or retiring existing settings",
+              ),
           ),
       ),
     adminCmd("admin", "Manage an account association")

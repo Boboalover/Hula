@@ -34,7 +34,13 @@ export function log(
 export class Busy {
   private active = new Set<string>();
   async run<T>(key: string, fn: () => Promise<T>) {
-    if (this.active.has(key))
+    const [guild, action] = key.split(":");
+    if (
+      this.active.has(key) ||
+      this.active.has(guild + ":setup") ||
+      (action === "setup" &&
+        [...this.active].some((id) => id.startsWith(guild + ":")))
+    )
       throw new UserError(
         "An operation is already in progress. Try again shortly.",
       );
