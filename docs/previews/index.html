@@ -1,0 +1,858 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  /><title>Hula · Component studies</title
+  ><style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #17171b;
+      color: #e3e3e9;
+      font:
+        15px/1.38 "Segoe UI",
+        sans-serif;
+    }
+    main {
+      max-width: 1070px;
+      margin: auto;
+      padding: 20px;
+    }
+    header {
+      color: #c4b5fd;
+      padding: 24px 12px;
+    }
+    h1 {
+      margin: 0;
+    }
+    article {
+      padding: 24px;
+      background: #232329;
+      border-radius: 18px;
+      margin: 12px auto;
+    }
+    h2 {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 1.6px;
+      color: #c4b5fd;
+      text-transform: uppercase;
+      margin: 0 0 16px;
+    }
+    .pair {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 26px;
+      align-items: flex-start;
+    }
+    .copy {
+      width: 552px;
+      max-width: 100%;
+      overflow-wrap: anywhere;
+    }
+    .mobile {
+      width: 334px;
+      font-size: 14px;
+    }
+    section {
+      border: 1px solid #44444c;
+      border-left: 4px solid;
+      border-radius: 12px;
+      padding: 16px;
+      background: #2c2d34;
+      display: grid;
+      gap: 12px;
+      grid-template-columns: minmax(0, 1fr);
+      margin: 7px 0;
+    }
+    .mobile section {
+      padding: 12px;
+    }
+    img {
+      border-radius: 8px;
+      display: block;
+      width: 100%;
+    }
+    hr {
+      width: 100%;
+      margin: 1px 0;
+      border: none;
+      border-top: 1px solid #474753;
+    }
+    b {
+      color: #fff;
+      font-size: 1.23em;
+      line-height: 1.8;
+    }
+    strong {
+      color: #f5f5fa;
+    }
+    code {
+      background: #1b1b20;
+      border-radius: 4px;
+      padding: 2px 5px;
+    }
+    small {
+      color: #b4b4c3;
+    }
+    mark {
+      color: #d3c8ff;
+      background: #484368;
+      border-radius: 4px;
+      padding: 1px 3px;
+    }
+    aside i {
+      float: right;
+      display: grid;
+      place-items: center;
+      width: 52px;
+      height: 52px;
+      margin-left: 10px;
+      border-radius: 50%;
+      background: #645796;
+      color: white;
+      font: 700 22px Segoe UI;
+    }
+    nav {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    span {
+      font-size: 13px;
+      background: #454650;
+      font-weight: 600;
+      padding: 7px 11px;
+      border-radius: 7px;
+      color: white;
+    }
+    .style1 {
+      background: #5865f2;
+    }
+    .style4 {
+      background: #ad3640;
+    }
+    .select {
+      background: #1f2025;
+      width: 100%;
+    }
+    @media (max-width: 640px) {
+      article,
+      main {
+        padding: 8px;
+      }
+      .pair {
+        gap: 10px;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <h1>Hula　/　02</h1>
+      Offline mockups · Synthetic profiles · Discord controls final rendering
+    </header>
+    <article id="view-0">
+      <h2>01　Verification　·　mockup</h2>
+      <div class="pair">
+        <div class="copy desktop">
+          <small>Desktop</small>
+          <section style="border-left-color: #9175e8">
+            <img alt="Hula" src="../../assets/banners/connect.png" />
+            <div>
+              <b>Connect your Minecraft account</b><br />Unlock BedWars
+              matchmaking and your player roles.
+            </div>
+            <hr />
+            <div>
+              <strong>1　Open Minecraft Java Edition</strong><br />Join
+              <strong>hypixel.net</strong>.<br /><br /><strong
+                >2　Link Discord</strong
+              ><br />Open Hypixel social settings and add your Discord
+              username.<br /><br /><strong>3　Connect</strong><br />Click
+              <strong>Verify Account</strong> and enter your Minecraft IGN.
+            </div>
+            <nav>
+              <span class="style1">Verify Account</span
+              ><span class="style2">My Account</span
+              ><span class="style2">Help</span>
+            </nav>
+          </section>
+          <section style="border-left-color: #fcd34d">
+            <div>
+              <b>◆ Your account security</b><br />Hula will
+              <strong>NEVER</strong> ask for your email address, password,
+              authentication code or recovery code.<br /><br /><strong
+                >Do NOT share this information with anyone, including server
+                administrators.</strong
+              ><br /><br />If you prefer manual verification or do not want to
+              link your Discord username through Hypixel, contact a server
+              administrator.
+            </div>
+          </section>
+        </div>
+        <div class="copy mobile">
+          <small>Mobile</small>
+          <section style="border-left-color: #9175e8">
+            <img alt="Hula" src="../../assets/banners/connect.png" />
+            <div>
+              <b>Connect your Minecraft account</b><br />Unlock BedWars
+              matchmaking and your player roles.
+            </div>
+            <hr />
+            <div>
+              <strong>1　Open Minecraft Java Edition</strong><br />Join
+              <strong>hypixel.net</strong>.<br /><br /><strong
+                >2　Link Discord</strong
+              ><br />Open Hypixel social settings and add your Discord
+              username.<br /><br /><strong>3　Connect</strong><br />Click
+              <strong>Verify Account</strong> and enter your Minecraft IGN.
+            </div>
+            <nav>
+              <span class="style1">Verify Account</span
+              ><span class="style2">My Account</span
+              ><span class="style2">Help</span>
+            </nav>
+          </section>
+          <section style="border-left-color: #fcd34d">
+            <div>
+              <b>◆ Your account security</b><br />Hula will
+              <strong>NEVER</strong> ask for your email address, password,
+              authentication code or recovery code.<br /><br /><strong
+                >Do NOT share this information with anyone, including server
+                administrators.</strong
+              ><br /><br />If you prefer manual verification or do not want to
+              link your Discord username through Hypixel, contact a server
+              administrator.
+            </div>
+          </section>
+        </div>
+      </div>
+    </article>
+    <article id="view-1">
+      <h2>02　Security　·　mockup</h2>
+      <div class="pair">
+        <div class="copy desktop">
+          <small>Desktop</small>
+          <section style="border-left-color: #fcd34d">
+            <div>
+              <b>◆ Your account security</b><br />Hula will
+              <strong>NEVER</strong> ask for your email address, password,
+              authentication code or recovery code.<br /><br /><strong
+                >Do NOT share this information with anyone, including server
+                administrators.</strong
+              ><br /><br />If you prefer manual verification or do not want to
+              link your Discord username through Hypixel, contact a server
+              administrator.
+            </div>
+          </section>
+        </div>
+        <div class="copy mobile">
+          <small>Mobile</small>
+          <section style="border-left-color: #fcd34d">
+            <div>
+              <b>◆ Your account security</b><br />Hula will
+              <strong>NEVER</strong> ask for your email address, password,
+              authentication code or recovery code.<br /><br /><strong
+                >Do NOT share this information with anyone, including server
+                administrators.</strong
+              ><br /><br />If you prefer manual verification or do not want to
+              link your Discord username through Hypixel, contact a server
+              administrator.
+            </div>
+          </section>
+        </div>
+      </div>
+    </article>
+    <article id="view-2">
+      <h2>03　Progress　·　mockup</h2>
+      <div class="pair">
+        <div class="copy desktop">
+          <small>Desktop</small>
+          <section style="border-left-color: #9175e8">
+            <div>
+              <b>Connecting your account…</b><br />✓ Minecraft account
+              located<br />✓ Hypixel profile retrieved<br />✓ Discord
+              association confirmed<br />◌ Synchronizing your roles…
+            </div>
+          </section>
+        </div>
+        <div class="copy mobile">
+          <small>Mobile</small>
+          <section style="border-left-color: #9175e8">
+            <div>
+              <b>Connecting your account…</b><br />✓ Minecraft account
+              located<br />✓ Hypixel profile retrieved<br />✓ Discord
+              association confirmed<br />◌ Synchronizing your roles…
+            </div>
+          </section>
+        </div>
+      </div>
+    </article>
+    <article id="view-3">
+      <h2>04　Verified　·　mockup</h2>
+      <div class="pair">
+        <div class="copy desktop">
+          <small>Desktop</small>
+          <section style="border-left-color: #6ee7b7">
+            <aside>
+              <i>F</i>
+              <div>
+                <b>You're verified</b><br /><code>BridgeFern</code> ·
+                <mark>@Fern</mark><br /><mark>@Verified</mark> · Matchmaking
+                available
+              </div>
+            </aside>
+            <hr />
+            <div>
+              <strong>Prestige · Lifetime FKDR</strong><br /><mark>@Gold</mark>
+              · <mark>@5–7 FKDR</mark><br /><br /><strong>Nickname</strong
+              ><br />Synchronized<br /><br /><strong>Urchin reputation</strong
+              ><br />Synchronized
+            </div>
+          </section>
+        </div>
+        <div class="copy mobile">
+          <small>Mobile</small>
+          <section style="border-left-color: #6ee7b7">
+            <aside>
+              <i>F</i>
+              <div>
+                <b>You're verified</b><br /><code>BridgeFern</code> ·
+                <mark>@Fern</mark><br /><mark>@Verified</mark> · Matchmaking
+                available
+              </div>
+            </aside>
+            <hr />
+            <div>
+              <strong>Prestige · Lifetime FKDR</strong><br /><mark>@Gold</mark>
+              · <mark>@5–7 FKDR</mark><br /><br /><strong>Nickname</strong
+              ><br />Synchronized<br /><br /><strong>Urchin reputation</strong
+              ><br />Synchronized
+            </div>
+          </section>
+        </div>
+      </div>
+    </article>
+    <article id="view-4">
+      <h2>05　Manual　·　mockup</h2>
+      <div class="pair">
+        <div class="copy desktop">
+          <small>Desktop</small>
+          <section style="border-left-color: #6ee7b7">
+            <aside>
+              <i>F</i>
+              <div>
+                <b>Association approved</b><br /><code>BridgeFern</code> ·
+                <mark>@Fern</mark><br /><mark>@Verified</mark> · Matchmaking
+                available
+              </div>
+            </aside>
+            <hr />
+            <div>
+              <strong>Prestige · Lifetime FKDR</strong><br /><mark>@Gold</mark>
+              · <mark>@5–7 FKDR</mark><br /><br /><strong>Nickname</strong
+              ><br />Skipped · Discord protects this nickname or Hula lacks
+              permission.<br /><br /><strong>Urchin reputation</strong
+              ><br />Synchronized
+            </div>
+            <div><small>Administrator-approved association</small></div>
+          </section>
+        </div>
+        <div class="copy mobile">
+          <small>Mobile</small>
+          <section style="border-left-color: #6ee7b7">
+            <aside>
+              <i>F</i>
+              <div>
+                <b>Association approved</b><br /><code>BridgeFern</code> ·
+                <mark>@Fern</mark><br /><mark>@Verified</mark> · Matchmaking
+                available
+              </div>
+            </aside>
+            <hr />
+            <div>
+              <strong>Prestige · Lifetime FKDR</strong><br /><mark>@Gold</mark>
+              · <mark>@5–7 FKDR</mark><br /><br /><strong>Nickname</strong
+              ><br />Skipped · Discord protects this nickname or Hula lacks
+              permission.<br /><br /><strong>Urchin reputation</strong
+              ><br />Synchronized
+            </div>
+            <div><small>Administrator-approved association</small></div>
+          </section>
+        </div>
+      </div>
+    </article>
+    <article id="view-5">
+      <h2>06　Account　·　mockup</h2>
+      <div class="pair">
+        <div class="copy desktop">
+          <small>Desktop</small>
+          <section style="border-left-color: #f9c664">
+            <img alt="Hula" src="../../assets/banners/account.png" />
+            <aside>
+              <i>F</i>
+              <div>
+                <b>↗ <code>BridgeFern</code></b
+                ><br />Connected<br />Hypixel social link
+              </div>
+            </aside>
+            <hr />
+            <div>
+              <strong>Prestige · Lifetime FKDR</strong><br /><mark>@Gold</mark>
+              · <mark>@5–7 FKDR</mark><br /><br /><strong
+                >Urchin reputation</strong
+              ><br />Synchronized<br /><br /><strong>BedWars</strong
+              ><br />Notifications enabled · All LF posts
+            </div>
+            <div><small>Roles last synced 2 minutes ago</small></div>
+            <nav>
+              <span class="style1">Refresh Roles</span
+              ><span class="style2">Mute BedWars</span>
+            </nav>
+            <nav>
+              <span class="style4">Disconnect Account</span
+              ><span class="style2">Help</span>
+            </nav>
+          </section>
+        </div>
+        <div class="copy mobile">
+          <small>Mobile</small>
+          <section style="border-left-color: #f9c664">
+            <img alt="Hula" src="../../assets/banners/account.png" />
+            <aside>
+              <i>F</i>
+              <div>
+                <b>↗ <code>BridgeFern</code></b
+                ><br />Connected<br />Hypixel social link
+              </div>
+            </aside>
+            <hr />
+            <div>
+              <strong>Prestige · Lifetime FKDR</strong><br /><mark>@Gold</mark>
+              · <mark>@5–7 FKDR</mark><br /><br /><strong
+                >Urchin reputation</strong
+              ><br />Synchronized<br /><br /><strong>BedWars</strong
+              ><br />Notifications enabled · All LF posts
+            </div>
+            <div><small>Roles last synced 2 minutes ago</small></div>
+            <nav>
+              <span class="style1">Refresh Roles</span
+              ><span class="style2">Mute BedWars</span>
+            </nav>
+            <nav>
+              <span class="style4">Disconnect Account</span
+              ><span class="style2">Help</span>
+            </nav>
+          </section>
+        </div>
+      </div>
+    </article>
+    <article id="view-6">
+      <h2>07　Disconnected　·　mockup</h2>
+      <div class="pair">
+        <div class="copy desktop">
+          <small>Desktop</small>
+          <section style="border-left-color: #9175e8">
+            <img alt="Hula" src="../../assets/banners/account.png" />
+            <aside>
+              <i>F</i>
+              <div>
+                <b>Disconnected</b><br />Add your Discord username in Hypixel
+                social settings, then enter your Minecraft IGN.
+              </div>
+            </aside>
+            <nav>
+              <span class="style1">Verify Account</span
+              ><span class="style2">Help</span>
+            </nav>
+          </section>
+        </div>
+        <div class="copy mobile">
+          <small>Mobile</small>
+          <section style="border-left-color: #9175e8">
+            <img alt="Hula" src="../../assets/banners/account.png" />
+            <aside>
+              <i>F</i>
+              <div>
+                <b>Disconnected</b><br />Add your Discord username in Hypixel
+                social settings, then enter your Minecraft IGN.
+              </div>
+            </aside>
+            <nav>
+              <span class="style1">Verify Account</span
+              ><span class="style2">Help</span>
+            </nav>
+          </section>
+        </div>
+      </div>
+    </article>
+    <article id="view-7">
+      <h2>08　Matchmaking　·　mockup</h2>
+      <div class="pair">
+        <div class="copy desktop">
+          <small>Desktop</small>
+          <div><mark>@BedWars</mark></div>
+          <section style="border-left-color: #9175e8">
+            <aside>
+              <i>F</i>
+              <div>
+                <b>✦ Looking for teammates</b><br /><code>BridgeFern</code> ·
+                <mark>@Fern</mark>
+              </div>
+            </aside>
+            <hr />
+            <div>
+              <strong>Mode</strong><br />4s<br /><br /><strong
+                >Requirements</strong
+              ><br />200+ ✫ · 5+ FKDR<br /><br /><strong>Message</strong
+              ><br />Grinding wins, voice chat preferred.
+            </div>
+            <div><small>Contact the author directly to play.</small></div>
+            <nav>
+              <span class="style2">Edit Listing</span
+              ><span class="style2">Close Listing</span>
+            </nav>
+          </section>
+        </div>
+        <div class="copy mobile">
+          <small>Mobile</small>
+          <div><mark>@BedWars</mark></div>
+          <section style="border-left-color: #9175e8">
+            <aside>
+              <i>F</i>
+              <div>
+                <b>✦ Looking for teammates</b><br /><code>BridgeFern</code> ·
+                <mark>@Fern</mark>
+              </div>
+            </aside>
+            <hr />
+            <div>
+              <strong>Mode</strong><br />4s<br /><br /><strong
+                >Requirements</strong
+              ><br />200+ ✫ · 5+ FKDR<br /><br /><strong>Message</strong
+              ><br />Grinding wins, voice chat preferred.
+            </div>
+            <div><small>Contact the author directly to play.</small></div>
+            <nav>
+              <span class="style2">Edit Listing</span
+              ><span class="style2">Close Listing</span>
+            </nav>
+          </section>
+        </div>
+      </div>
+    </article>
+    <article id="view-8">
+      <h2>09　Quick listing　·　mockup</h2>
+      <div class="pair">
+        <div class="copy desktop">
+          <small>Desktop</small>
+          <section style="border-left-color: #9175e8">
+            <aside>
+              <i>F</i>
+              <div>
+                <b>✦ Looking for teammates</b><br /><code>BridgeFern</code> ·
+                <mark>@Fern</mark>
+              </div>
+            </aside>
+            <hr />
+            <div><strong>Mode</strong><br />Doubles</div>
+            <div><small>Contact the author directly to play.</small></div>
+            <nav>
+              <span class="style2">Edit Listing</span
+              ><span class="style2">Close Listing</span>
+            </nav>
+          </section>
+        </div>
+        <div class="copy mobile">
+          <small>Mobile</small>
+          <section style="border-left-color: #9175e8">
+            <aside>
+              <i>F</i>
+              <div>
+                <b>✦ Looking for teammates</b><br /><code>BridgeFern</code> ·
+                <mark>@Fern</mark>
+              </div>
+            </aside>
+            <hr />
+            <div><strong>Mode</strong><br />Doubles</div>
+            <div><small>Contact the author directly to play.</small></div>
+            <nav>
+              <span class="style2">Edit Listing</span
+              ><span class="style2">Close Listing</span>
+            </nav>
+          </section>
+        </div>
+      </div>
+    </article>
+    <article id="view-9">
+      <h2>10　Closed　·　mockup</h2>
+      <div class="pair">
+        <div class="copy desktop">
+          <small>Desktop</small>
+          <section style="border-left-color: #64748b">
+            <div>
+              <b>✓ Party found</b><br />This player is no longer looking for
+              teammates.
+            </div>
+          </section>
+        </div>
+        <div class="copy mobile">
+          <small>Mobile</small>
+          <section style="border-left-color: #64748b">
+            <div>
+              <b>✓ Party found</b><br />This player is no longer looking for
+              teammates.
+            </div>
+          </section>
+        </div>
+      </div>
+    </article>
+    <article id="view-10">
+      <h2>11　Help　·　mockup</h2>
+      <div class="pair">
+        <div class="copy desktop">
+          <small>Desktop</small>
+          <section style="border-left-color: #9175e8">
+            <img alt="Hula" src="../../assets/banners/welcome.png" />
+            <div><b>Quick guide</b></div>
+            <hr />
+            <div>
+              <strong>Account verification</strong><br />Add your Discord
+              username in Hypixel social settings, then use
+              <strong>Verify Account</strong>. Use <strong>/unlink</strong> to
+              remove your association.<br /><br /><strong
+                >Finding teammates</strong
+              ><br />Use <strong>/lf</strong> for every matchmaking request.
+              Hula removes regular messages in this channel. You can post every
+              30 minutes. Contact the author directly.<br /><br /><strong
+                >Updating roles</strong
+              ><br />Use <strong>/refresh</strong> to update your nickname and
+              roles once every 30 minutes.<br /><br /><strong
+                >BedWars notifications</strong
+              ><br />Notifications enabled · All LF posts. <br /><br /><strong
+                >Account security and assistance</strong
+              ><br />Ask a server administrator for manual verification or
+              disputes. Never share passwords, emails or authentication or
+              recovery codes.
+            </div>
+            <nav>
+              <span class="style2">My Account</span
+              ><span class="style2">Mute BedWars</span>
+            </nav>
+          </section>
+        </div>
+        <div class="copy mobile">
+          <small>Mobile</small>
+          <section style="border-left-color: #9175e8">
+            <img alt="Hula" src="../../assets/banners/welcome.png" />
+            <div><b>Quick guide</b></div>
+            <hr />
+            <div>
+              <strong>Account verification</strong><br />Add your Discord
+              username in Hypixel social settings, then use
+              <strong>Verify Account</strong>. Use <strong>/unlink</strong> to
+              remove your association.<br /><br /><strong
+                >Finding teammates</strong
+              ><br />Use <strong>/lf</strong> for every matchmaking request.
+              Hula removes regular messages in this channel. You can post every
+              30 minutes. Contact the author directly.<br /><br /><strong
+                >Updating roles</strong
+              ><br />Use <strong>/refresh</strong> to update your nickname and
+              roles once every 30 minutes.<br /><br /><strong
+                >BedWars notifications</strong
+              ><br />Notifications enabled · All LF posts. <br /><br /><strong
+                >Account security and assistance</strong
+              ><br />Ask a server administrator for manual verification or
+              disputes. Never share passwords, emails or authentication or
+              recovery codes.
+            </div>
+            <nav>
+              <span class="style2">My Account</span
+              ><span class="style2">Mute BedWars</span>
+            </nav>
+          </section>
+        </div>
+      </div>
+    </article>
+    <article id="view-11">
+      <h2>12　Control center　·　mockup</h2>
+      <div class="pair">
+        <div class="copy desktop">
+          <small>Desktop</small>
+          <section style="border-left-color: #93c5fd">
+            <img alt="Hula" src="../../assets/banners/control.png" />
+            <div><b>◇ Server overview</b></div>
+            <hr />
+            <div>
+              <strong>System</strong><br />Discord · Online<br />Database ·
+              Operational<br /><br /><strong>Provider settings</strong
+              ><br />Hypixel · Configured<br />Urchin · Configured<br /><br /><strong
+                >Server</strong
+              ><br />Verification · <mark>#verify</mark><br />Matchmaking ·
+              <mark>#looking-for-party</mark><br />Notifications ·
+              <mark>@BedWars</mark> · Mentionable<br />Logs · Unset<br /><br /><strong
+                >Roles</strong
+              ><br />Prestige roles · 36 mapped<br />FKDR roles · 8 mapped<br />Reputation
+              · 7 mapped<br />Verification · 2 mapped
+            </div>
+            <div>
+              <small>Configuration only · No live provider probes</small>
+            </div>
+            <nav><span class="select">Choose a category　⌄</span></nav>
+          </section>
+        </div>
+        <div class="copy mobile">
+          <small>Mobile</small>
+          <section style="border-left-color: #93c5fd">
+            <img alt="Hula" src="../../assets/banners/control.png" />
+            <div><b>◇ Server overview</b></div>
+            <hr />
+            <div>
+              <strong>System</strong><br />Discord · Online<br />Database ·
+              Operational<br /><br /><strong>Provider settings</strong
+              ><br />Hypixel · Configured<br />Urchin · Configured<br /><br /><strong
+                >Server</strong
+              ><br />Verification · <mark>#verify</mark><br />Matchmaking ·
+              <mark>#looking-for-party</mark><br />Notifications ·
+              <mark>@BedWars</mark> · Mentionable<br />Logs · Unset<br /><br /><strong
+                >Roles</strong
+              ><br />Prestige roles · 36 mapped<br />FKDR roles · 8 mapped<br />Reputation
+              · 7 mapped<br />Verification · 2 mapped
+            </div>
+            <div>
+              <small>Configuration only · No live provider probes</small>
+            </div>
+            <nav><span class="select">Choose a category　⌄</span></nav>
+          </section>
+        </div>
+      </div>
+    </article>
+    <article id="view-12">
+      <h2>13　Diagnostics　·　mockup</h2>
+      <div class="pair">
+        <div class="copy desktop">
+          <small>Desktop</small>
+          <section style="border-left-color: #93c5fd">
+            <div><b>◇ Diagnostics</b></div>
+            <hr />
+            <div>
+              <strong>Database · Operational</strong><br />Guild allowlisted<br /><br /><strong
+                >Permissions and channels</strong
+              ><br />Checks passed<br /><br /><strong
+                >Unmapped · prestiges</strong
+              ><br />3600 · 3700 · 3800 · 3900 · 4000 · 4100 · 4200 · 4300 ·
+              4400 · 4500 · 4600 · 4700 · 4800 · 4900 · 5000<br /><br /><strong
+                >Unmapped · fkdr</strong
+              ><br />None<br /><br /><strong>Unmapped · reputation</strong
+              ><br />None<br /><br /><strong>Provider configuration</strong
+              ><br />Hypixel · Configured<br />Urchin · Configured<br /><br /><strong
+                >Five-minute usage · errors in last hour</strong
+              ><br />Hypixel 1/300<br />Minecraft 1/300<br />Urchin 1/300
+            </div>
+            <div>
+              <small>Configuration only · No live provider probes</small>
+            </div>
+            <nav><span class="select">Choose a category　⌄</span></nav>
+          </section>
+        </div>
+        <div class="copy mobile">
+          <small>Mobile</small>
+          <section style="border-left-color: #93c5fd">
+            <div><b>◇ Diagnostics</b></div>
+            <hr />
+            <div>
+              <strong>Database · Operational</strong><br />Guild allowlisted<br /><br /><strong
+                >Permissions and channels</strong
+              ><br />Checks passed<br /><br /><strong
+                >Unmapped · prestiges</strong
+              ><br />3600 · 3700 · 3800 · 3900 · 4000 · 4100 · 4200 · 4300 ·
+              4400 · 4500 · 4600 · 4700 · 4800 · 4900 · 5000<br /><br /><strong
+                >Unmapped · fkdr</strong
+              ><br />None<br /><br /><strong>Unmapped · reputation</strong
+              ><br />None<br /><br /><strong>Provider configuration</strong
+              ><br />Hypixel · Configured<br />Urchin · Configured<br /><br /><strong
+                >Five-minute usage · errors in last hour</strong
+              ><br />Hypixel 1/300<br />Minecraft 1/300<br />Urchin 1/300
+            </div>
+            <div>
+              <small>Configuration only · No live provider probes</small>
+            </div>
+            <nav><span class="select">Choose a category　⌄</span></nav>
+          </section>
+        </div>
+      </div>
+    </article>
+    <article id="view-13">
+      <h2>14　Private log　·　mockup</h2>
+      <div class="pair">
+        <div class="copy desktop">
+          <small>Desktop</small>
+          <section style="border-left-color: #94a3b8">
+            <div>
+              <b>◇ Administrator verification</b><br /><mark>@Fern</mark
+              ><br />verified + <mark>@Verified</mark><br />stars:200 +
+              <mark>@Gold</mark><br /><small
+                >Administrator · <mark>@Rowan</mark></small
+              >
+            </div>
+          </section>
+        </div>
+        <div class="copy mobile">
+          <small>Mobile</small>
+          <section style="border-left-color: #94a3b8">
+            <div>
+              <b>◇ Administrator verification</b><br /><mark>@Fern</mark
+              ><br />verified + <mark>@Verified</mark><br />stars:200 +
+              <mark>@Gold</mark><br /><small
+                >Administrator · <mark>@Rowan</mark></small
+              >
+            </div>
+          </section>
+        </div>
+      </div>
+    </article>
+    <article id="view-14">
+      <h2>15　Cooldown　·　mockup</h2>
+      <div class="pair">
+        <div class="copy desktop">
+          <small>Desktop</small>
+          <section style="border-left-color: #fcd34d">
+            <div><b>◷ Not quite yet</b><br />Try again in 14 minutes.</div>
+          </section>
+        </div>
+        <div class="copy mobile">
+          <small>Mobile</small>
+          <section style="border-left-color: #fcd34d">
+            <div><b>◷ Not quite yet</b><br />Try again in 14 minutes.</div>
+          </section>
+        </div>
+      </div>
+    </article>
+    <article id="view-15">
+      <h2>16　Error　·　mockup</h2>
+      <div class="pair">
+        <div class="copy desktop">
+          <small>Desktop</small>
+          <section style="border-left-color: #fb7185">
+            <div>
+              <b>× Couldn't complete that</b><br />Add your Discord username in
+              Hypixel social settings, then try Verify again.
+            </div>
+          </section>
+        </div>
+        <div class="copy mobile">
+          <small>Mobile</small>
+          <section style="border-left-color: #fb7185">
+            <div>
+              <b>× Couldn't complete that</b><br />Add your Discord username in
+              Hypixel social settings, then try Verify again.
+            </div>
+          </section>
+        </div>
+      </div>
+    </article>
+  </main>
+</html>
