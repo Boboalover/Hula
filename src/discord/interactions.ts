@@ -91,7 +91,6 @@ export function interactions(
       await i.editReply(payload);
     };
     try {
-      const cfg = store.guild(g.id);
       let session: Session | undefined;
       if (!i.isChatInputCommand() && i.customId.startsWith("private:"))
         session = sessions.take(i.customId, g.id, uid);
@@ -119,6 +118,7 @@ export function interactions(
           await openListing(store, i, sessions, other);
           return;
         }
+        const cfg = store.guild(g.id);
         const publicAction = [
           "hula:verify",
           "hula:help",
@@ -286,6 +286,12 @@ export function interactions(
         );
         return;
       }
+      if (
+        i.isButton() &&
+        !session &&
+        !["hula:help", "hula:account"].includes(i.customId)
+      )
+        throw new UserError("This control expired. Reopen /help.");
       if (i.isModalSubmit() && session?.action !== "ign")
         throw new UserError("Reopen the current Verify panel.");
       const admin = cmd === "admin" || session?.action === "admin-unlink";
@@ -374,7 +380,7 @@ export function interactions(
             session &&
             ["enable", "disable"].includes(action)
           ) {
-            const role = cfg.notify_role;
+            const role = store.guild(g.id).notify_role;
             if (
               !role ||
               session.role !== role ||

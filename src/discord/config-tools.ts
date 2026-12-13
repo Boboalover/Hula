@@ -208,7 +208,7 @@ export function detect(store: Store, g: Guild, kind: Preset) {
     );
     if (
       r.hi <= r.lo ||
-      (r.hi !== nextMin && Math.abs(nextMin - r.hi) > 0.010001)
+      (r.hi !== nextMin && (r.hi > nextMin || nextMin - r.hi > 0.010001))
     ) {
       invalid.add(r.slot);
       if (r.hi > nextMin) invalid.add("fkdr:" + nextMin);

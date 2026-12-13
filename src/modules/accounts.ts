@@ -150,7 +150,14 @@ export class Accounts {
           .prepare("INSERT OR REPLACE INTO profiles VALUES (?,?,?,?,?,?)")
           .run(m.guild, m.id, p.stars, p.kills, p.deaths, Date.now() + 300_000);
     });
-    for (const row of welcome) await m.remove(row.role);
+    try {
+      for (const row of welcome) await m.remove(row.role);
+    } catch (e) {
+      this.store.db
+        .prepare("UPDATE accounts SET state='syncing' WHERE guild=? AND user=?")
+        .run(m.guild, m.id);
+      throw e;
+    }
     const result: SyncResult = {
       ign: p.ign,
       member: m.id,

@@ -31,11 +31,11 @@ export function verificationCards(avatar?: string) {
   const intro = card(
     "brand",
     "Connect your Minecraft account",
-    "Verify your Minecraft account to unlock BedWars matchmaking and receive your player roles.",
+    "Unlock BedWars matchmaking and your player roles.",
     [
       {
-        name: "1　Join hypixel.net",
-        value: "Open Minecraft Java Edition and join **hypixel.net**.",
+        name: "1　Open Minecraft Java Edition",
+        value: "Join **hypixel.net**.",
       },
       {
         name: "2　Link Discord",
@@ -59,7 +59,7 @@ export function verificationCards(avatar?: string) {
   ];
 }
 export const help = () =>
-  card("brand", "Welcome to Hula", "", [
+  card("brand", "Quick guide", "", [
     {
       name: "Account verification",
       value:

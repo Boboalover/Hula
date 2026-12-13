@@ -68,8 +68,10 @@ export function memberReport(store: Store, m: GuildMember) {
   const verified = maps.find((x) => x.active && x.slot === "verified");
   const channel = store.guild(g).lf_channel;
   const mismatched =
-    desired.some((id) => !port.roleIds.has(id)) ||
-    actual.some((r) => !desired.includes(r.role));
+    desired.some(
+      (id) =>
+        !port.roleIds.has(id) || !maps.some((r) => r.active && r.role === id),
+    ) || actual.some((r) => !desired.includes(r.role));
   const blocked = maps.filter(
     (r) =>
       (desired.includes(r.role) || port.roleIds.has(r.role)) &&
@@ -269,7 +271,8 @@ export async function control(
     ] as const)
       if (!me?.permissions.has(p)) issues.push("Grant " + label);
     if (!allowed.has(g.id)) issues.push("Check guild allowlist");
-    if (!active.has("verified")) issues.push("Map verified");
+    for (const slot of ["verified", "stars:0", "fkdr:0"])
+      if (!active.has(slot)) issues.push("Map " + slot + " with /setup roles");
     if (panel?.type !== ChannelType.GuildText || !me || !cfg.panel_message)
       issues.push("Run /setup verification");
     else {
@@ -289,7 +292,10 @@ export async function control(
           message: cfg.panel_message,
           force: true,
         });
-        if (msg.author.id !== me.id || !msg.components.length)
+        if (
+          msg.author.id !== me.id ||
+          !JSON.stringify(msg.components).includes("hula:account")
+        )
           issues.push("Repair verification panel");
       } catch {
         issues.push("Panel missing or unreadable · rerun verification setup");
@@ -320,6 +326,25 @@ export async function control(
       } catch {
         issues.push("Replace missing or unsafe BedWars role");
       }
+    if (lf?.type === ChannelType.GuildText && me && lf.permissionOverwrites) {
+      const os = lf.permissionOverwrites.cache,
+        role = active.get("verified");
+      if (
+        !os.get(g.id)?.deny.has(P.ViewChannel, false) ||
+        !role ||
+        !os
+          .get(role)
+          ?.allow.has(
+            [P.ViewChannel, P.SendMessages, P.UseApplicationCommands],
+            false,
+          ) ||
+        os.some(
+          (o) =>
+            o.allow.has(P.ViewChannel, false) && ![me.id, role].includes(o.id),
+        )
+      )
+        issues.push("Check LF visibility grants and run /setup matchmaking.");
+    }
     const bad = maps.flatMap((m) => {
       const r = g.roles.cache.get(m.role);
       try {
@@ -402,7 +427,7 @@ export async function control(
   return screen(
     card(
       "admin",
-      category === "Overview" ? "Hula Control Center" : category,
+      category === "Overview" ? "Server overview" : category,
       "",
       fields,
       "Configuration only · No live provider probes",

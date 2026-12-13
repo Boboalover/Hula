@@ -6,7 +6,7 @@ export const names = [
   ...base,
   "Rainbow",
   ...base.map((s) => s + " Prime"),
-  ..."Mirror Light Dawn Dusk Air Wind Nebula Thunder Earth Water Fire Sunrise Eclipse Gamma Majestic Andesine Marine Element Galaxy Atomic".split(
+  ..."Mirror Light Dawn Dusk Air Wind Nebula Thunder Earth Water Fire Sunrise Eclipse Gamma Majestic Andesine Marine Element Galaxy Atomic Sunset Time Winter Obsidian Spring Ice Summer Spinel Autumn Mystic Eternal".split(
     " ",
   ),
 ];

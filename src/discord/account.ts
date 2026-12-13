@@ -179,7 +179,7 @@ export function personal(
       ? [
           button(
             key(on ? "disable" : "enable", notify),
-            on ? "Disable BedWars alerts" : "Enable BedWars alerts",
+            on ? "Mute BedWars" : "Enable BedWars",
             B.Secondary,
             "notifications",
           ),
@@ -200,8 +200,8 @@ export function personal(
     return screen(
       card(
         "brand",
-        "Your account",
-        "Disconnected · Add your Discord username in Hypixel social settings, then enter your Minecraft IGN.",
+        "Disconnected",
+        "Add your Discord username in Hypixel social settings, then enter your Minecraft IGN.",
       ),
       {
         banner: "account",
@@ -232,13 +232,10 @@ export function personal(
       )[String(status?.reputation)] ?? "Awaiting refresh");
   const v = card(
     "brand",
-    "Your account",
-    "\u0060" +
-      a.ign +
-      "\u0060 · " +
-      (a.state === "active" && !status?.failed
-        ? "Connected"
-        : "Sync incomplete · " + a.state) +
+    "\u0060" + a.ign + "\u0060",
+    (a.state === "active" && !status?.failed
+      ? "Connected"
+      : "Sync incomplete · " + a.state) +
       "\n" +
       {
         automatic: "Hypixel social link",
@@ -263,6 +260,7 @@ export function personal(
     v.color = m.roles.cache.get(prestige)?.colors.primaryColor || v.color;
   return screen(v, {
     banner: "account",
+    badge: icon("linked", "↗"),
     avatar,
     actions: [
       row(
