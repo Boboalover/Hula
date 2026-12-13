@@ -1,4 +1,6 @@
-import { Client, Events, GatewayIntentBits } from "discord.js";
+import { saveBackup, integrity } from "./backup.js";
+import { audit } from "./discord/logs.js";
+import { Client, Events, GatewayIntentBits, Partials } from "discord.js";
 import { symbols } from "./discord/ui.js";
 import { config } from "./configuration.js";
 import { Store } from "./database.js";
@@ -11,7 +13,15 @@ import { enforceMatchmaking } from "./discord/lf-channel.js";
 async function start() {
   const c = config(),
     store = new Store(c.DATABASE_PATH);
+  integrity(store.db);
+  log("storage_ready", "info", {
+    migrations: Number(
+      store.db.prepare("SELECT COUNT(*) AS n FROM migrations").get()?.n,
+    ),
+    backup_hours: c.BACKUP_HOURS,
+  });
   const client = new Client({
+    partials: [Partials.Message],
     intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages],
     allowedMentions: { parse: [], repliedUser: false },
   });
@@ -21,15 +31,33 @@ async function start() {
     Events.MessageCreate,
     enforceMatchmaking(store, c.ALLOWED_GUILD_IDS),
   );
-  client.on(
-    Events.InteractionCreate,
-    interactions(
-      store,
-      new Accounts(store, api),
-      c.LF_OTHER,
-      c.ALLOWED_GUILD_IDS,
-    ),
+  const handle = interactions(
+    store,
+    new Accounts(store, api),
+    c.LF_OTHER,
+    c.ALLOWED_GUILD_IDS,
   );
+  const pending = new Set<Promise<void>>();
+  let stopping = false;
+  client.on(Events.InteractionCreate, (i) => {
+    if (stopping) return;
+    const work = handle(i).catch(() => log("interaction_error", "warn"));
+    pending.add(work);
+    void work.finally(() => pending.delete(work));
+  });
+  const remove = store.db.prepare(
+    "DELETE FROM listings WHERE guild=? AND message=?",
+  );
+  client.on(Events.MessageDelete, (m) => {
+    if (!stopping && m.guildId && c.ALLOWED_GUILD_IDS.has(m.guildId))
+      remove.run(m.guildId, m.id);
+  });
+  client.on(Events.MessageBulkDelete, (messages, ch) => {
+    if (!stopping && c.ALLOWED_GUILD_IDS.has(ch.guildId))
+      store.transaction(() => {
+        for (const id of messages.keys()) remove.run(ch.guildId, id);
+      });
+  });
   client.once(Events.ClientReady, (ready) => {
     void ready.application.emojis
       .fetch()
@@ -45,16 +73,72 @@ async function start() {
     });
   });
   client.on(Events.Error, () => log("discord_client_error", "error"));
-  const timer = setInterval(() => store.prune(), 300_000);
-  timer.unref();
-  const shutdown = () => {
+  client.on(Events.ShardReconnecting, () =>
+    log("gateway_reconnecting", "warn"),
+  );
+  client.on(Events.ShardResume, () => log("gateway_resumed"));
+  let failed = false,
+    copying = false;
+  const tick = async () => {
+    if (stopping || copying) return;
+    copying = true;
+    try {
+      await saveBackup(c.DATABASE_PATH, "periodic", c.BACKUP_KEEP);
+      if (failed)
+        for (const g of client.guilds.cache.values())
+          if (c.ALLOWED_GUILD_IDS.has(g.id))
+            void audit(
+              store,
+              g,
+              "Backups restored",
+              "Local integrity validation passed again.",
+            );
+      failed = false;
+    } catch {
+      if (!failed)
+        for (const g of client.guilds.cache.values())
+          if (c.ALLOWED_GUILD_IDS.has(g.id))
+            void audit(
+              store,
+              g,
+              "Backup failed",
+              "Check local disk space, access and database integrity.",
+            );
+      failed = true;
+      log("backup_failed", "error");
+    } finally {
+      copying = false;
+    }
+  };
+  const copies = c.BACKUP_HOURS
+    ? setInterval(tick, c.BACKUP_HOURS * 3600000).unref()
+    : undefined;
+  const timer = setInterval(() => {
+    try {
+      store.prune();
+    } catch {
+      log("storage_cleanup_failed", "warn");
+    }
+  }, 300000).unref();
+  const shutdown = async () => {
+    if (stopping) return;
+    stopping = true;
     stopGuildSweep();
     clearInterval(timer);
-    void client.destroy();
+    clearInterval(copies);
+    await Promise.allSettled(pending);
+    await client.destroy();
+    store.db.close();
+    log("stopped");
   };
   process.once("SIGINT", shutdown);
   process.once("SIGTERM", shutdown);
-  await client.login(c.DISCORD_TOKEN);
+  try {
+    await client.login(c.DISCORD_TOKEN);
+  } catch (e) {
+    await shutdown();
+    throw e;
+  }
 }
 start().catch((e) => {
   log("startup_failed", "error", {

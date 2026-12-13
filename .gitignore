@@ -11,4 +11,7 @@ data/
 coverage/
 *.local.*
 config.local/
-
+.hula-*
+*.backups/
+*.partial
+*.rehearsal

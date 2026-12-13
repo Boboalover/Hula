@@ -29,6 +29,8 @@ export const settings = z.object({
   ),
   URCHIN_ENABLED: flag,
   LF_OTHER: flag,
+  BACKUP_HOURS: z.coerce.number().int().min(0).max(168).default(0),
+  BACKUP_KEEP: z.coerce.number().int().min(1).max(365).default(7),
   HYPIXEL_LIMIT: limit(300),
   URCHIN_LIMIT: limit(600),
   MINECRAFT_LIMIT: limit(100),

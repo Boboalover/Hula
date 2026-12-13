@@ -10,3 +10,7 @@ logs
 *.local.*
 config.local
 coverage
+.hula-*
+*.backups/
+*.partial
+*.rehearsal
