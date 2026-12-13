@@ -8,6 +8,7 @@ import {
 } from "discord.js";
 import { UserError } from "../common.js";
 import type { Store } from "../database.js";
+import { privateLog } from "./logs.js";
 import { safeRole } from "./member.js";
 import { panel } from "./account.js";
 import { setupStatus } from "./design.js";
@@ -57,6 +58,20 @@ export async function setup(
     sub = opts.getSubcommand(),
     cfg = store.guild(g.id),
     maps = store.mappings(g.id);
+  if (sub === "logs") {
+    const id = opts.getChannel("channel")?.id;
+    if (id) {
+      if ([cfg.panel_channel, cfg.lf_channel].includes(id))
+        throw new UserError("Use a separate staff channel.");
+      privateLog(await textChannel(g, id));
+    }
+    store.db
+      .prepare("UPDATE guilds SET log_channel=? WHERE guild=?")
+      .run(id ?? null, g.id);
+    return id
+      ? "Private events enabled in <#" + id + ">."
+      : "Private events disabled.";
+  }
   if (sub === "status")
     return setupStatus(cfg, maps, opts.getInteger("page") ?? 1);
   if (sub === "roles") {
@@ -113,7 +128,7 @@ export async function setup(
   if (sub === "verification") {
     const ch = await textChannel(g, opts.getChannel("channel", true).id);
     checkSend(ch, true);
-    if (ch.id === cfg.lf_channel)
+    if (ch.id === cfg.lf_channel || ch.id === cfg.log_channel)
       throw new UserError("Choose a separate verification channel.");
     let old;
     if (ch.id === cfg.panel_channel && cfg.panel_message) {
@@ -165,7 +180,7 @@ export async function setup(
   let ch: TextChannel;
   if (channelId) {
     ch = await textChannel(g, channelId);
-    if (ch.id === cfg.panel_channel)
+    if (ch.id === cfg.panel_channel || ch.id === cfg.log_channel)
       throw new UserError("Choose a separate LF channel.");
     const permissions = ch.permissionsFor(me);
     if (!permissions.has(P.ManageMessages))

@@ -51,6 +51,24 @@ export function commands(other: boolean) {
     adminCmd("setup", "Configure Hula in this server")
       .addSubcommand((s) =>
         s
+          .setName("validate")
+          .setDescription("Check configuration and permissions"),
+      )
+      .addSubcommand((s) =>
+        s
+          .setName("logs")
+          .setDescription(
+            "Select a private administrator channel or omit to disable",
+          )
+          .addChannelOption((o) =>
+            o
+              .setName("channel")
+              .setDescription("Private staff logs")
+              .addChannelTypes(ChannelType.GuildText),
+          ),
+      )
+      .addSubcommand((s) =>
+        s
           .setName("status")
           .setDescription("View channel and role configuration")
           .addIntegerOption((o) =>
@@ -112,6 +130,14 @@ export function commands(other: boolean) {
           ),
       ),
     adminCmd("admin", "Manage an account association")
+      .addSubcommand((s) =>
+        s
+          .setName("diagnose")
+          .setDescription("Check local server or member health")
+          .addUserOption((o) =>
+            o.setName("member").setDescription("Inspect this member"),
+          ),
+      )
       .addSubcommand((s) =>
         s
           .setName("verify")

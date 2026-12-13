@@ -10,6 +10,10 @@ import {
   type Interaction,
   type Guild,
 } from "discord.js";
+import { control, memberReport } from "./control.js";
+import { audit } from "./logs.js";
+import type { MemberPort } from "../modules/roles.js";
+import type { SyncResult } from "../modules/accounts.js";
 import { openListing, changeListing } from "./listings.js";
 import { screen, icon, type Screen } from "./ui.js";
 import {
@@ -89,6 +93,25 @@ export function interactions(
       let session: Session | undefined;
       if (!i.isChatInputCommand() && i.customId.startsWith("private:"))
         session = sessions.take(i.customId, g.id, uid);
+      if (
+        !i.isChatInputCommand() &&
+        (i.isStringSelectMenu() ||
+          (i.isButton() && i.customId.startsWith("control:")))
+      ) {
+        authorize();
+        await i.deferUpdate();
+        const [, category, p] = i.customId.split(":");
+        const v = await control(
+          store,
+          g,
+          accounts,
+          allowed,
+          i.isStringSelectMenu() ? i.values[0] : category,
+          Number(p ?? 0),
+        );
+        await i.editReply({ ...v, attachments: [] });
+        return;
+      }
       if (i.isButton()) {
         if (i.customId.startsWith("lf:")) {
           await openListing(store, i, sessions, other);
@@ -151,11 +174,45 @@ export function interactions(
         session?.action === "admin-unlink"
       )
         authorize();
+      if (
+        i.isChatInputCommand() &&
+        cmd === "admin" &&
+        i.options.getSubcommand() === "diagnose"
+      ) {
+        const target = i.options.getUser("member");
+        await send(
+          target
+            ? memberReport(
+                store,
+                await g.members.fetch({ user: target.id, force: true }),
+              )
+            : await control(store, g, accounts, allowed, "Diagnostics"),
+        );
+        return;
+      }
       if (i.isChatInputCommand() && cmd === "setup") {
+        const sub = i.options.getSubcommand();
+        if (
+          sub === "validate" ||
+          (sub === "status" && !i.options.getInteger("page"))
+        ) {
+          await send(
+            await control(
+              store,
+              g,
+              accounts,
+              allowed,
+              sub === "validate" ? "Diagnostics" : "Overview",
+            ),
+          );
+          return;
+        }
         await send(
           await locks.run(g.id + ":setup", () => setup(i, store)),
           "Server setup updated",
         );
+        if (sub !== "status")
+          void audit(store, g, "Configuration changed", "/setup " + sub, uid);
         return;
       }
       if (i.isButton() && session?.action === "cancel") {
@@ -167,7 +224,15 @@ export function interactions(
         session &&
         ["lf-edit", "lf-close"].includes(session.action)
       ) {
-        await changeListing(store, i, session, locks, other);
+        const item = await changeListing(store, i, session, locks, other);
+        if (item.author !== uid)
+          void audit(
+            store,
+            g,
+            session.action === "lf-close" ? "Listing closed" : "Listing edited",
+            "<@" + item.author + "> · " + item.message,
+            uid,
+          );
         await send(
           "Your posting cooldown is unchanged.",
           session.action === "lf-edit" ? "Listing updated" : "Listing closed",
@@ -186,6 +251,64 @@ export function interactions(
         i.isChatInputCommand() && admin
           ? i.options.getUser("member", true).id
           : (session?.target ?? uid);
+      const sync = async (
+        kind: "verify" | "manual" | "refresh",
+        fn: (m: MemberPort) => Promise<SyncResult>,
+      ) => {
+        const m = await member(g, id),
+          before = new Set(m.roleIds),
+          actor = admin ? uid : undefined;
+        try {
+          const r = await fn(m);
+          const delta = store
+            .mappings(g.id)
+            .filter((x) => before.has(x.role) !== m.roleIds.has(x.role))
+            .map(
+              (x) =>
+                x.slot +
+                (before.has(x.role) ? " − " : " + ") +
+                "<@&" +
+                x.role +
+                ">",
+            );
+          const incomplete =
+            r.nickname === "failed" ||
+            ["incomplete", "unavailable"].includes(r.reputation);
+          if (kind !== "refresh" || delta.length || incomplete)
+            void audit(
+              store,
+              g,
+              {
+                verify: "Automatic verification",
+                manual: "Administrator verification",
+                refresh: "Role synchronization",
+              }[kind],
+              [
+                "<@" + id + ">",
+                ...delta,
+                "Nickname · " + r.nickname + " / Urchin · " + r.reputation,
+              ].join("\n"),
+              actor,
+            );
+          return syncCard(r, kind);
+        } catch (e) {
+          if (
+            store.db
+              .prepare(
+                "SELECT failed FROM sync_status WHERE guild=? AND user=?",
+              )
+              .get(g.id, id)?.failed
+          )
+            void audit(
+              store,
+              g,
+              "Role synchronization incomplete",
+              "<@" + id + "> · Review /admin diagnose",
+              actor,
+            );
+          throw e;
+        }
+      };
       let responseTitle = "Hula";
       const result = await locks.run<Screen | APIEmbed | string>(
         g.id + ":" + id,
@@ -240,14 +363,9 @@ export function interactions(
           if (i.isModalSubmit()) {
             store.checkCooldown(g.id, uid, "verify");
             store.until(g.id, uid, "verify", Date.now() + 10000);
-            return syncCard(
-              await accounts.verify(
-                await member(g, uid),
-                i.fields.getTextInputValue("ign"),
-                undefined,
-                update,
-              ),
-              "verify",
+            const ign = i.fields.getTextInputValue("ign");
+            return sync("verify", (m) =>
+              accounts.verify(m, ign, undefined, update),
             );
           }
           if ((action === "unlink" && !session) || action === "disconnect")
@@ -267,26 +385,27 @@ export function interactions(
                 throw new UserError("No account linked.");
               accounts.erase(g.id, id);
             }
+            void audit(
+              store,
+              g,
+              "Account disconnected",
+              "<@" + id + ">",
+              admin ? uid : undefined,
+            );
             return "Association and associated profile data removed.";
           }
 
           if (action === "refresh")
-            return syncCard(
-              await accounts.refresh(await member(g, id), admin),
-              "refresh",
-            );
+            return sync("refresh", (m) => accounts.refresh(m, admin));
           if (!i.isChatInputCommand())
             throw new UserError("Reopen the current panel or /help.");
           if (admin && action === "verify") {
             requireAdmin(i.member.permissions);
             const reason = i.options.getString("reason")?.trim() || undefined;
-            const report = await accounts.verify(
-              await member(g, id),
-              i.options.getString("ign", true),
-              { administrator: uid, reason },
-              update,
+            const ign = i.options.getString("ign", true);
+            return sync("manual", (m) =>
+              accounts.verify(m, ign, { administrator: uid, reason }, update),
             );
-            return syncCard(report, "manual");
           }
           if (action === "status") {
             responseTitle = "Account review";

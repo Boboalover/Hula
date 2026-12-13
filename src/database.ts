@@ -19,6 +19,7 @@ export interface Mapping {
   active: number;
 }
 export interface GuildConfig {
+  log_channel: string | null;
   panel_channel: string | null;
   panel_message: string | null;
   lf_channel: string | null;
