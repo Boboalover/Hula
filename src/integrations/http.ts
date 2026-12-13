@@ -20,6 +20,18 @@ export class RequestManager {
   private tail: Promise<unknown> = Promise.resolve();
   private calls: number[] = [];
   private blockedUntil = 0;
+  private failure?: { at: number; status: number };
+  status() {
+    const now = Date.now();
+    return {
+      name: this.name,
+      limit: this.limit,
+      used: this.calls.filter((t) => t > now - 300000).length,
+      blockedUntil: this.blockedUntil > now ? this.blockedUntil : null,
+      error:
+        this.failure && this.failure.at > now - 3600000 ? this.failure : null,
+    };
+  }
   constructor(
     private name: string,
     private limit: number,
@@ -52,6 +64,12 @@ export class RequestManager {
     this.inflight.set(key, task);
     try {
       return await task;
+    } catch (e) {
+      this.failure = {
+        at: Date.now(),
+        status: e instanceof HttpError ? e.status : 0,
+      };
+      throw e;
     } finally {
       this.inflight.delete(key);
     }
@@ -101,12 +119,28 @@ export class RequestManager {
             Date.now() +
             Math.max(
               Number.isFinite(retryMs) ? retryMs : 0,
-              Number.isFinite(reset) ? reset * 1000 : 0,
+              Number.isFinite(reset)
+                ? reset * 1000 - (reset > 1e9 ? Date.now() : 0)
+                : 0,
               1000,
             );
         if (r.ok) {
           if (status === 204) throw new HttpError(this.name, 404);
-          return (await r.json()) as unknown;
+          const body = r.body?.getReader();
+          if (!body) throw new HttpError(this.name, 502);
+          const chunks: Uint8Array[] = [];
+          let size = 0;
+          for (;;) {
+            const { done, value } = await body.read();
+            if (done) break;
+            size += value.length;
+            if (size > 4 * 1024 * 1024) {
+              await body.cancel();
+              throw new HttpError(this.name, 502);
+            }
+            chunks.push(value);
+          }
+          return JSON.parse(Buffer.concat(chunks).toString("utf8")) as unknown;
         }
         await r.body?.cancel();
       } catch (e) {

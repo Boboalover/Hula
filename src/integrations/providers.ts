@@ -63,7 +63,9 @@ export function parseTags(raw: unknown, expected: string) {
   const response = z
     .object({
       uuid: uuidSchema,
-      tags: z.array(z.object({ tag_type: z.string().min(1) })),
+      tags: z
+        .array(z.object({ tag_type: z.string().trim().min(1).max(64) }))
+        .max(128),
     })
     .parse(raw);
   if (response.uuid !== expected)
@@ -89,6 +91,11 @@ export function parseTags(raw: unknown, expected: string) {
   return [...tags];
 }
 export interface Providers {
+  health?: () => {
+    hypixel: boolean;
+    urchin: boolean;
+    rates: ReturnType<RequestManager["status"]>[];
+  };
   reputationEnabled?: boolean;
   resolve: (ign: string) => Promise<{ id: string; name: string }>;
   player: (uuid: string) => Promise<Player>;
@@ -100,6 +107,11 @@ export function providers(c: Config): Providers {
     coral = new RequestManager("Urchin", c.URCHIN_LIMIT);
   return {
     reputationEnabled: c.URCHIN_ENABLED,
+    health: () => ({
+      hypixel: !!c.HYPIXEL_API_KEY,
+      urchin: !!c.URCHIN_API_KEY,
+      rates: [minecraft, hypixel, coral].map((r) => r.status()),
+    }),
     async resolve(ign) {
       const name = ignSchema.parse(ign);
       try {
