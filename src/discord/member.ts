@@ -45,6 +45,9 @@ export function memberPort(m: GuildMember): MemberPort {
     id: m.id,
     guild: m.guild.id,
     username: m.user.discriminator === "0" ? m.user.username : m.user.tag,
+    avatar: m.displayAvatarURL({ size: 128 }),
+    canNick:
+      m.manageable && !!m.guild.members.me?.permissions.has(P.ManageNicknames),
     nickname: m.nickname,
     roleIds: ids,
     hasMatchmakingAccess(id) {

@@ -221,7 +221,7 @@ describe("account lifecycle", () => {
       false,
       new Set(["guild"]),
     )({ ...i, guildId: "guild" } as unknown as Interaction);
-    expect(editReply.mock.calls[0]?.[0].embeds[0].description).toContain(
+    expect(JSON.stringify(editReply.mock.calls[0]?.[0].components)).toContain(
       "administrator",
     );
     expect(() => requireAdmin(null)).toThrow();
@@ -241,6 +241,7 @@ describe("account lifecycle", () => {
   it("checks missing Discord permissions and refuses privileged managed roles", async () => {
     const { memberPort } = await import("../src/discord/member.js");
     const m = memberPort({
+      displayAvatarURL: () => undefined,
       id: "1",
       roles: { cache: new Map() },
       user: { username: "test", discriminator: "0" },

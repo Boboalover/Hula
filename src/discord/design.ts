@@ -34,18 +34,16 @@ export function verificationCards(avatar?: string) {
     "Verify your Minecraft account to unlock BedWars matchmaking and receive your player roles.",
     [
       {
-        name: "1 · Link your Discord",
-        value:
-          "Join hypixel.net, open your Hypixel social settings and add your Discord username.",
+        name: "1　Join hypixel.net",
+        value: "Open Minecraft Java Edition and join **hypixel.net**.",
       },
       {
-        name: "2 · Verify your account",
-        value: "Click **Verify Account** and enter your Minecraft username.",
+        name: "2　Link Discord",
+        value: "Open Hypixel social settings and add your Discord username.",
       },
       {
-        name: "3 · You're ready",
-        value:
-          "Hula will automatically synchronize your nickname, BedWars roles and available Urchin reputation roles.",
+        name: "3　Connect",
+        value: "Click **Verify Account** and enter your Minecraft IGN.",
       },
     ],
   );
@@ -56,7 +54,7 @@ export function verificationCards(avatar?: string) {
       "security",
       "Your account security",
       securityText +
-        "\n\nPrefer manual verification or want to keep Discord off your Hypixel profile? Contact a server administrator for assistance.",
+        "\n\nIf you prefer manual verification or do not want to link your Discord username through Hypixel, contact a server administrator.",
     ),
   ];
 }
@@ -99,51 +97,56 @@ export function syncCard(
       "Lookup or mapping unavailable. Existing reputation roles preserved.",
     incomplete: "Role update incomplete. Check Hula’s role permissions.",
   };
-  const fields = [
-    { name: "Minecraft", value: plain(r.ign), inline: true },
-    { name: "Member", value: "<@" + r.member + ">", inline: true },
-    { name: "Star bracket", value: "<@&" + r.stars + ">", inline: true },
-    {
-      name: "Lifetime FKDR bracket",
-      value: "<@&" + r.fkdr + ">",
-      inline: true,
-    },
-    {
-      name: "Verification role",
-      value: "<@&" + r.verified + ">",
-      inline: true,
-    },
-    {
-      name: "Urchin reputation",
-      value:
-        rep[r.reputation] +
-        (r.reputation === "unavailable" || r.reputation === "incomplete"
-          ? " Retry with /refresh or have an administrator run /admin refresh for this member."
-          : ""),
-      inline: false,
-    },
-  ];
-  if (action === "manual")
-    fields.push({
-      name: "Verification method",
-      value: "Administrator assisted",
-      inline: true,
-    });
-  return card(
-    "success",
-    action === "refresh"
-      ? "Player roles updated"
-      : action === "manual"
-        ? "Association approved"
-        : "Minecraft account connected",
-    (action === "refresh"
-      ? "Nickname and BedWars roles synchronized."
-      : "Account linked. Nickname and BedWars roles synchronized.") +
+  const partial =
+    ["unavailable", "incomplete"].includes(r.reputation) ||
+    r.nickname === "failed";
+  const v = card(
+    partial ? "security" : "success",
+    action === "manual"
+      ? "Association approved"
+      : action === "refresh"
+        ? partial
+          ? "Roles need attention"
+          : "You're all synced"
+        : "You're verified",
+    "\u0060" +
+      r.ign +
+      "\u0060 · <@" +
+      r.member +
+      ">\n<@&" +
+      r.verified +
+      "> · " +
       (r.matchmaking
-        ? " Matchmaking is accessible."
-        : " Ask an administrator to check the matchmaking channel and its permissions."),
-    fields,
+        ? "Matchmaking available"
+        : "Ask an administrator to check LF access."),
+    [
+      {
+        name: "Prestige  ·  Lifetime FKDR",
+        value: "<@&" + r.stars + ">  ·  <@&" + r.fkdr + ">",
+      },
+      {
+        name: "Nickname",
+        value: {
+          current: "Up to date",
+          updated: "Synchronized",
+          restricted:
+            "Skipped · Discord protects this nickname or Hula lacks permission.",
+          failed: "Update failed · retry with /refresh.",
+        }[r.nickname],
+      },
+      {
+        name: "Urchin reputation",
+        value:
+          rep[r.reputation] +
+          (partial && ["incomplete", "unavailable"].includes(r.reputation)
+            ? " Retry with /refresh."
+            : ""),
+      },
+    ],
+    action === "manual" ? "Administrator-approved association" : "Hula",
   );
+  if (r.avatar) v.thumbnail = { url: r.avatar };
+  return v;
 }
 export function setupStatus(
   cfg: GuildConfig,

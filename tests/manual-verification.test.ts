@@ -122,9 +122,9 @@ it.each([false, true])(
     expect(deferReply).toHaveBeenCalledWith({ flags: MessageFlags.Ephemeral });
     if (authorized) {
       expect(fetch).toHaveBeenCalledWith({ user: "123", force: true });
-      expect(editReply.mock.calls[0]?.[0].embeds[0].title).toBe(
-        "Association approved",
-      );
+      expect(
+        JSON.stringify(editReply.mock.calls.at(-1)?.[0].components),
+      ).toContain("Association approved");
       expect(f.store.account("guild", "123")?.approved_by).toBe("456");
     } else {
       expect(fetch).not.toHaveBeenCalled();

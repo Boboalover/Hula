@@ -7,6 +7,8 @@ export interface MemberPort {
   guild: string;
   username: string;
   roleIds: Set<string>;
+  avatar?: string;
+  canNick?: boolean;
   nickname: string | null;
   check: (roles: string[], nick: boolean) => void;
   add: (id: string) => Promise<void>;
@@ -70,8 +72,16 @@ export async function apply(
     ),
     add = wanted.filter((r) => !member.roleIds.has(r));
   const changeNick = nick !== undefined && member.nickname !== nick;
-  member.check([...remove, ...add], changeNick);
+  member.check([...remove, ...add], false);
   for (const r of remove) await member.remove(r);
-  if (changeNick) await member.nick(nick);
+
   for (const r of add) await member.add(r);
+  if (!changeNick) return "current" as const;
+  if (member.canNick === false) return "restricted" as const;
+  try {
+    await member.nick(nick);
+    return "updated" as const;
+  } catch {
+    return "failed" as const;
+  }
 }

@@ -1,7 +1,4 @@
 import {
-  ActionRowBuilder,
-  ButtonBuilder,
-  ButtonStyle,
   ChannelType,
   DiscordAPIError,
   LabelBuilder,
@@ -13,7 +10,16 @@ import {
   type Interaction,
   type Guild,
 } from "discord.js";
-import { card, help, plain, syncCard } from "./design.js";
+import { screen, icon, type Screen } from "./ui.js";
+import {
+  Sessions,
+  personal,
+  progress,
+  disconnect,
+  type Session,
+} from "./account.js";
+import type { Stage } from "../modules/accounts.js";
+import { card, plain, syncCard } from "./design.js";
 import { Busy, CooldownError, UserError, log } from "../common.js";
 import type { Store } from "../database.js";
 import type { Accounts } from "../modules/accounts.js";
@@ -30,133 +36,228 @@ export function interactions(
   other: boolean,
   allowed: ReadonlySet<string>,
 ) {
-  const locks = new Busy();
+  const locks = new Busy(),
+    sessions = new Sessions(store);
+  const ephemeral = MessageFlags.Ephemeral;
   return async (i: Interaction) => {
     if (!i.guildId || !allowed.has(i.guildId)) {
-      if (i.isRepliable()) {
+      if (i.isRepliable())
         await i
           .reply({
-            embeds: [
+            ...screen(
               card(
                 "error",
                 "Community access required",
                 "Use Hula in an authorized community server.",
               ),
-            ],
-            flags: MessageFlags.Ephemeral,
-            allowedMentions: { parse: [] },
+            ),
+            flags: MessageFlags.Ephemeral | MessageFlags.IsComponentsV2,
           })
           .catch(() => log("private_server_rejection_failed", "warn"));
-      }
       return;
     }
     if (
       !i.inCachedGuild() ||
-      !(i.isChatInputCommand() || i.isButton() || i.isModalSubmit())
+      !(
+        i.isChatInputCommand() ||
+        i.isButton() ||
+        i.isModalSubmit() ||
+        i.isStringSelectMenu()
+      )
     )
       return;
+    const g = i.guild,
+      uid = i.user.id;
+    const authorize = () => {
+      requireAdmin(i.memberPermissions);
+      requireAdmin(i.member.permissions);
+    };
+    const send = async (result: Screen | APIEmbed | string, title = "Hula") => {
+      const payload =
+        typeof result === "string"
+          ? screen(card("success", title, result), {
+              badge: icon("success", "✓"),
+            })
+          : "allowedMentions" in result
+            ? result
+            : screen(result);
+      await i.editReply(payload);
+    };
     try {
-      const g = i.guild,
-        uid = i.user.id;
+      const cfg = store.guild(g.id);
+      let session: Session | undefined;
+      if (!i.isChatInputCommand() && i.customId.startsWith("private:"))
+        session = sessions.take(i.customId, g.id, uid);
       if (i.isButton()) {
-        if (i.customId.startsWith("hula:notify:")) {
-          await i.deferReply({ flags: MessageFlags.Ephemeral });
-          const info = await locks.run(g.id + ":" + uid, async () => {
-            const role = store.guild(g.id).notify_role;
-            if (!role || i.customId !== "hula:notify:" + role)
-              throw new UserError(
-                "Reopen /help for the current notification role.",
-              );
-            if (store.account(g.id, uid)?.state !== "active")
-              throw new UserError("Verify before changing LF notifications.");
+        const publicAction = [
+          "hula:verify",
+          "hula:help",
+          "hula:account",
+        ].includes(i.customId);
+        if (
+          publicAction &&
+          (i.message.id !== cfg.panel_message ||
+            i.channelId !== cfg.panel_channel)
+        )
+          throw new UserError("Use the current verification panel.");
+        if (i.customId === "hula:verify" || session?.action === "verify") {
+          const input = new TextInputBuilder()
+            .setCustomId("ign")
+            .setStyle(TextInputStyle.Short)
+            .setPlaceholder("Your Minecraft Java username")
+            .setMinLength(1)
+            .setMaxLength(16)
+            .setRequired(true);
+          await i.showModal(
+            new ModalBuilder()
+              .setCustomId(sessions.issue(g.id, uid)("ign"))
+              .setTitle("Connect your Minecraft account")
+              .addLabelComponents(
+                new LabelBuilder()
+                  .setLabel("Minecraft Java username")
+                  .setTextInputComponent(input),
+              ),
+          );
+          return;
+        }
+      }
+      if (
+        i.isButton() &&
+        session &&
+        ["cancel", "unlink", "admin-unlink"].includes(session.action)
+      )
+        await i.deferUpdate();
+      else await i.deferReply({ flags: ephemeral });
+      const update = async (stage: Stage) => {
+        try {
+          await send(progress(stage));
+        } catch {
+          log("progress_unavailable", "warn");
+        }
+      };
+      if (!i.isChatInputCommand() && i.isStringSelectMenu())
+        throw new UserError("Reopen /setup status.");
+      const cmd = i.isChatInputCommand() ? i.commandName : "";
+      if (
+        cmd === "admin" ||
+        cmd === "setup" ||
+        session?.action === "admin-unlink"
+      )
+        authorize();
+      if (i.isChatInputCommand() && cmd === "setup") {
+        await send(
+          await locks.run(g.id + ":setup", () => setup(i, store)),
+          "Server setup updated",
+        );
+        return;
+      }
+      if (i.isButton() && session?.action === "cancel") {
+        await send("Your account is unchanged.", "Cancelled");
+        return;
+      }
+      if (i.isModalSubmit() && session?.action !== "ign")
+        throw new UserError("Reopen the current Verify panel.");
+      const admin = cmd === "admin" || session?.action === "admin-unlink";
+      const action = i.isChatInputCommand()
+        ? admin
+          ? i.options.getSubcommand()
+          : cmd
+        : (session?.action ?? i.customId.replace(/^hula:/, ""));
+      const id =
+        i.isChatInputCommand() && admin
+          ? i.options.getUser("member", true).id
+          : (session?.target ?? uid);
+      let responseTitle = "Hula";
+      const result = await locks.run<Screen | APIEmbed | string>(
+        g.id + ":" + id,
+        async () => {
+          if (action === "account" || action === "help")
+            return personal(
+              store,
+              sessions,
+              i.member,
+              action === "help",
+              accounts.reputationEnabled,
+            );
+          if (
+            i.isButton() &&
+            session &&
+            ["enable", "disable"].includes(action)
+          ) {
+            const role = cfg.notify_role;
+            if (
+              !role ||
+              session.role !== role ||
+              store.account(g.id, uid)?.state !== "active"
+            )
+              throw new UserError("Verify first and reopen /help.");
             const m = await member(g, uid);
             m.check([role], false);
-            if (m.roleIds.has(role)) {
+            const on = action === "enable";
+            if (m.roleIds.has(role) === on)
+              throw new UserError("Your preferences changed. Reopen /help.");
+            if (on) {
+              store.db
+                .prepare(
+                  "INSERT OR IGNORE INTO notification_preferences VALUES (?,?,?)",
+                )
+                .run(g.id, uid, role);
+              await m.add(role);
+            } else {
               await m.remove(role);
               store.db
                 .prepare(
                   "DELETE FROM notification_preferences WHERE guild=? AND user=? AND role=?",
                 )
                 .run(g.id, uid, role);
-              return "LF notifications disabled.";
             }
-            store.db
-              .prepare(
-                "INSERT OR IGNORE INTO notification_preferences VALUES (?,?,?)",
-              )
-              .run(g.id, uid, role);
-            await m.add(role);
-            return "LF notifications enabled for all LF posts.";
-          });
-          await i.editReply({
-            embeds: [card("success", "BedWars notifications", info)],
-            allowedMentions: { parse: [] },
-          });
-          return;
-        }
-        if (i.customId !== "hula:verify") return;
-        const cfg = store.guild(g.id);
-        if (
-          i.message.id !== cfg.panel_message ||
-          i.channelId !== cfg.panel_channel
-        )
-          throw new UserError(
-            "Use the current verification panel. Ask a moderator for its location.",
-          );
-        const input = new TextInputBuilder()
-          .setCustomId("ign")
-          .setStyle(TextInputStyle.Short)
-          .setPlaceholder("Your Minecraft Java username")
-          .setMinLength(1)
-          .setMaxLength(16)
-          .setRequired(true);
-        await i.showModal(
-          new ModalBuilder()
-            .setCustomId("hula:ign")
-            .setTitle("Connect your Minecraft account")
-            .addLabelComponents(
-              new LabelBuilder()
-                .setLabel("Minecraft Java username")
-                .setTextInputComponent(input),
-            ),
-        );
-        return;
-      }
-      await i.deferReply({ flags: MessageFlags.Ephemeral });
-      let result: string | APIEmbed;
-      let responseTitle = "Hula";
-      let administrative = false;
-      if (i.isModalSubmit()) {
-        if (
-          i.customId !== "hula:ign" ||
-          i.channelId !== store.guild(g.id).panel_channel
-        )
-          throw new UserError("Reopen the current Verify panel.");
-        result = await locks.run(g.id + ":" + uid, async () => {
-          store.checkCooldown(g.id, uid, "verify");
-          store.until(g.id, uid, "verify", Date.now() + 10_000);
-          return syncCard(
-            await accounts.verify(
-              await member(g, uid),
-              i.fields.getTextInputValue("ign"),
-            ),
-            "verify",
-          );
-        });
-      } else if (i.commandName === "setup") {
-        requireAdmin(i.memberPermissions);
-        administrative = true;
-        responseTitle = "Server setup updated";
-        result = await locks.run(g.id + ":setup", () => setup(i, store));
-      } else if (i.commandName === "help") {
-        result = help();
-      } else {
-        const admin = i.commandName === "admin";
-        if (admin) requireAdmin(i.memberPermissions);
-        administrative = admin;
-        const id = admin ? i.options.getUser("member", true).id : uid;
-        const action = admin ? i.options.getSubcommand() : i.commandName;
-        result = await locks.run(g.id + ":" + id, async () => {
+            responseTitle = on
+              ? "Notifications enabled"
+              : "Notifications disabled";
+            return on
+              ? "You'll receive alerts for all BedWars LF posts."
+              : "BedWars LF alerts are off.";
+          }
+          if (i.isModalSubmit()) {
+            store.checkCooldown(g.id, uid, "verify");
+            store.until(g.id, uid, "verify", Date.now() + 10000);
+            return syncCard(
+              await accounts.verify(
+                await member(g, uid),
+                i.fields.getTextInputValue("ign"),
+                undefined,
+                update,
+              ),
+              "verify",
+            );
+          }
+          if ((action === "unlink" && !session) || action === "disconnect")
+            return disconnect(store, sessions, g.id, uid, id, admin);
+          if (
+            i.isButton() &&
+            session &&
+            (action === "unlink" || action === "admin-unlink")
+          ) {
+            responseTitle = "Account disconnected";
+            try {
+              await accounts.unlink(await member(g, id));
+            } catch (e) {
+              if (!admin || !(e instanceof DiscordAPIError && e.code === 10007))
+                throw e;
+              if (!store.account(g.id, id))
+                throw new UserError("No account linked.");
+              accounts.erase(g.id, id);
+            }
+            return "Association and associated profile data removed.";
+          }
+
+          if (action === "refresh")
+            return syncCard(
+              await accounts.refresh(await member(g, id), admin),
+              "refresh",
+            );
+          if (!i.isChatInputCommand())
+            throw new UserError("Reopen the current panel or /help.");
           if (admin && action === "verify") {
             requireAdmin(i.member.permissions);
             const reason = i.options.getString("reason")?.trim() || undefined;
@@ -164,6 +265,7 @@ export function interactions(
               await member(g, id),
               i.options.getString("ign", true),
               { administrator: uid, reason },
+              update,
             );
             return syncCard(report, "manual");
           }
@@ -217,22 +319,7 @@ export function interactions(
               ],
             );
           }
-          if (action === "unlink") {
-            responseTitle = "Account unlinked";
-            try {
-              await accounts.unlink(await member(g, id));
-            } catch (e) {
-              if (!admin || !(e instanceof DiscordAPIError && e.code === 10007))
-                throw e;
-              accounts.erase(g.id, id);
-            }
-            return "Association and associated profile data removed.";
-          }
-          if (action === "refresh")
-            return syncCard(
-              await accounts.refresh(await member(g, id), admin),
-              "refresh",
-            );
+
           if (action === "lf") {
             responseTitle = "LF post published";
             const cfg = store.guild(g.id),
@@ -275,31 +362,9 @@ export function interactions(
             );
           }
           throw new UserError("Unknown command. Use /help.");
-        });
-      }
-      const notify =
-        i.isChatInputCommand() && i.commandName === "help"
-          ? store.guild(g.id).notify_role
-          : null;
-      const components = notify
-        ? [
-            new ActionRowBuilder<ButtonBuilder>().addComponents(
-              new ButtonBuilder()
-                .setStyle(ButtonStyle.Secondary)
-                .setCustomId("hula:notify:" + notify)
-                .setLabel("Toggle notifications for all LF posts"),
-            ),
-          ]
-        : [];
-      await i.editReply({
-        embeds: [
-          typeof result === "string"
-            ? card(administrative ? "admin" : "success", responseTitle, result)
-            : result,
-        ],
-        components,
-        allowedMentions: { parse: [] },
-      });
+        },
+      );
+      await send(result, responseTitle);
     } catch (e) {
       const code = e instanceof DiscordAPIError ? String(e.code) : "";
       log("interaction_failed", "warn", {
@@ -311,25 +376,29 @@ export function interactions(
           : ["50001", "50013"].includes(code)
             ? "Discord denied access. Check Hula’s role hierarchy and channel permissions, then retry."
             : "The request could not be completed. Try again or ask a moderator.";
-      const payload = {
-        embeds: [
-          card(
-            e instanceof CooldownError ? "cooldown" : "error",
-            e instanceof CooldownError
-              ? "Cooldown active"
-              : e instanceof HttpError
-                ? e.provider + " lookup unavailable"
-                : code === "50013"
-                  ? "Permission required"
-                  : "Request incomplete",
-            description,
-          ),
-        ],
-        allowedMentions: { parse: [] as never[] },
-      };
+
+      const cool = e instanceof CooldownError;
+      const payload = screen(
+        card(
+          cool ? "cooldown" : "error",
+          cool
+            ? "Not quite yet"
+            : e instanceof HttpError
+              ? e.provider + " lookup unavailable"
+              : code === "50013"
+                ? "Permission required"
+                : "Couldn't complete that",
+          description,
+        ),
+        { badge: cool ? icon("clock", "◷") : icon("failure", "×") },
+      );
       try {
         if (i.deferred || i.replied) await i.editReply(payload);
-        else await i.reply({ ...payload, flags: MessageFlags.Ephemeral });
+        else
+          await i.reply({
+            ...payload,
+            flags: MessageFlags.Ephemeral | MessageFlags.IsComponentsV2,
+          });
       } catch {
         log("interaction_reply_unavailable", "warn");
       }

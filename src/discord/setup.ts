@@ -1,7 +1,4 @@
 import {
-  ActionRowBuilder,
-  ButtonBuilder,
-  ButtonStyle,
   ChannelType,
   DiscordAPIError,
   PermissionFlagsBits as P,
@@ -12,20 +9,11 @@ import {
 import { UserError } from "../common.js";
 import type { Store } from "../database.js";
 import { safeRole } from "./member.js";
-import { verificationCards, setupStatus } from "./design.js";
+import { panel } from "./account.js";
+import { setupStatus } from "./design.js";
 const lfTopic =
   "Use /lf to find BedWars teammates. Hula removes regular messages. Contact the author directly.";
-export const panel = {
-  embeds: verificationCards(),
-  components: [
-    new ActionRowBuilder<ButtonBuilder>().addComponents(
-      new ButtonBuilder()
-        .setCustomId("hula:verify")
-        .setLabel("Verify Account")
-        .setStyle(ButtonStyle.Primary),
-    ),
-  ],
-};
+
 export function slotName(input: string) {
   const s = input.trim();
   if (/^(verified|unverified|tagged|tag:(S|BC|CC|CONF|RN|C))$/.test(s))
@@ -53,11 +41,11 @@ export function checkSend(ch: TextChannel, history = false) {
         P.ViewChannel,
         P.SendMessages,
         P.EmbedLinks,
-        ...(history ? [P.ReadMessageHistory] : []),
+        ...(history ? [P.ReadMessageHistory, P.AttachFiles] : []),
       ])
   )
     throw new UserError(
-      "Hula needs View Channel, Send Messages and Embed Links here. Verification also needs Read Message History.",
+      "Hula needs View Channel, Send Messages and Embed Links here. Verification also needs Read Message History and Attach Files.",
     );
 }
 export async function setup(
@@ -135,11 +123,15 @@ export async function setup(
         if (!(e instanceof DiscordAPIError && e.code === 10008)) throw e;
       }
     }
-    const payload = {
-      ...panel,
-      embeds: verificationCards(g.client?.user?.displayAvatarURL()),
-    };
-    const message = old ? await old.edit(payload) : await ch.send(payload);
+    const payload = panel();
+    const message = old
+      ? await old.edit({
+          ...payload,
+          embeds: [],
+          content: null,
+          attachments: [],
+        })
+      : await ch.send(payload);
     store.db
       .prepare(
         "UPDATE guilds SET panel_channel=?,panel_message=? WHERE guild=?",

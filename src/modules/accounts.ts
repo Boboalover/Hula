@@ -7,7 +7,10 @@ import {
   type Tag,
 } from "../integrations/providers.js";
 import { apply, roles, type MemberPort } from "./roles.js";
+export type Stage = "locating" | "found" | "profile" | "confirmed" | "approved";
 export interface SyncResult {
+  avatar?: string;
+  nickname: Awaited<ReturnType<typeof apply>>;
   ign: string;
   member: string;
   stars: string;
@@ -21,10 +24,17 @@ export class Accounts {
     private store: Store,
     private api: Providers,
   ) {}
+  get health() {
+    return this.api.health?.();
+  }
+  get reputationEnabled() {
+    return this.api.reputationEnabled ?? !!this.api.tags;
+  }
   async verify(
     m: MemberPort,
     input: string,
     approval?: { administrator: string; reason?: string },
+    progress?: (step: Stage) => Promise<void>,
   ) {
     if (approval && this.store.account(m.guild, m.id))
       throw new UserError(
@@ -36,8 +46,11 @@ export class Accounts {
       throw new UserError(
         "Enter a Minecraft Java username using up to 16 letters, numbers or underscores.",
       );
+    await progress?.("locating");
     const mc = await this.api.resolve(input);
+    await progress?.("found");
     const p = await this.api.player(mc.id);
+    await progress?.("profile");
     if (!approval) {
       if (!p.discord)
         throw new UserError(
@@ -53,6 +66,7 @@ export class Accounts {
     }
     roles(this.store.mappings(m.guild), p, undefined);
     this.store.link(m.guild, m.id, p.uuid, mc.name, approval);
+    await progress?.(approval ? "approved" : "confirmed");
     try {
       return await this.sync(m, { ...p, ign: mc.name });
     } catch {
@@ -91,6 +105,28 @@ export class Accounts {
     p: Player,
     cache = true,
   ): Promise<SyncResult> {
+    const db = this.store.db;
+    db.prepare(
+      "INSERT INTO sync_status(guild,user,failed) VALUES (?,?,1) ON CONFLICT(guild,user) DO UPDATE SET failed=1",
+    ).run(m.guild, m.id);
+    const result = await this.synchronize(m, p, cache);
+    db.prepare(
+      "UPDATE sync_status SET failed=0,synced=?,expected=?,nickname=?,reputation=? WHERE guild=? AND user=?",
+    ).run(
+      Date.now(),
+      JSON.stringify([result.verified, result.stars, result.fkdr]),
+      result.nickname,
+      result.reputation,
+      m.guild,
+      m.id,
+    );
+    return result;
+  }
+  private async synchronize(
+    m: MemberPort,
+    p: Player,
+    cache = true,
+  ): Promise<SyncResult> {
     const maps = this.store.mappings(m.guild);
     const core = roles(maps, p, undefined);
     // Keep the welcome role until all required Discord writes have succeeded.
@@ -102,7 +138,7 @@ export class Accounts {
         welcome.map((row) => row.role),
         false,
       );
-    await apply(m, core.managed, core.wanted, p.ign);
+    const nickname = await apply(m, core.managed, core.wanted, p.ign);
     this.store.transaction(() => {
       this.store.db
         .prepare(
@@ -118,6 +154,8 @@ export class Accounts {
     const result: SyncResult = {
       ign: p.ign,
       member: m.id,
+      avatar: m.avatar,
+      nickname,
       stars: core.stars,
       fkdr: core.fkdr,
       verified: core.verified,
@@ -131,6 +169,9 @@ export class Accounts {
     let tags: Tag[], plan: ReturnType<typeof roles>;
     try {
       tags = await this.api.tags(p.uuid);
+      this.store.db
+        .prepare("INSERT OR REPLACE INTO reputation VALUES (?,?,?,?)")
+        .run(m.guild, m.id, JSON.stringify(tags), Date.now());
       plan = roles(maps, p, tags);
     } catch {
       log("reputation_lookup_deferred", "warn");
@@ -146,9 +187,6 @@ export class Accounts {
         plan.wanted.filter((r) => repRoles.includes(r)),
         undefined,
       );
-      this.store.db
-        .prepare("INSERT OR REPLACE INTO reputation VALUES (?,?,?,?)")
-        .run(m.guild, m.id, JSON.stringify(tags), Date.now());
     } catch {
       log("reputation_roles_incomplete", "warn");
       return { ...result, reputation: "incomplete" };
