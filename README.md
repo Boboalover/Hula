@@ -1,12 +1,20 @@
-# Hula
+# Hula 2.0
+
+![Welcome to Hula](assets/banners/welcome.png)
 
 Hula is a non-commercial Discord bot for account verification and BedWars matchmaking in a single Hypixel player community. Its guild allowlist supports the community server and a separate staging server.
 
-Members link a Minecraft Java account through Hypixel social settings, receive their server’s existing BedWars roles, and use `/lf` to find teammates. Every LF post can ping the server’s configured BedWars role. Stars and FKDR are optional requirements displayed in the embed. LF posts identify the author so members can contact each other directly. Hula is an independent community project, unaffiliated with Hypixel, Mojang, Discord and Urchin.
+Members link a Minecraft Java account through Hypixel social settings, receive their server’s existing BedWars roles, and use `/lf` to find teammates. Every LF post can ping the server’s configured BedWars role. Stars and FKDR are optional requirements shown on the card. LF posts identify the author so members can contact each other directly. Hula is an independent community project, unaffiliated with Hypixel, Mojang, Discord and Urchin.
+
+[Desktop and mobile mockups](docs/previews/README.md) · [Commands](docs/commands.md) · [Upgrading an existing PC](docs/windows.md#update-an-existing-checkout) · [Backup and recovery](docs/recovery.md)
+
+My Account shows linked roles, sync status and BedWars alerts without requesting player data. Refresh roles or confirm a disconnect privately. Authors and administrators can edit and close new listings in place. Only the original publication can notify BedWars. Listings have no automatic expiry.
+
+![Offline LF mockup at desktop and mobile widths](docs/previews/08.png)
 
 ## Host on Windows 11
 
-Install Node.js 24.17+ from the 24.x line with npm, and Git for Windows. Clone this repository into a folder owned by your Windows user. Double-click `setup.bat`, edit the local `.env`, run `register.bat`, then `start.bat`. Existing hosts upgrading from global commands should run the one-time registration migration. [Windows installation, updates and migration](docs/windows.md)
+Install Node.js 24.17+ from the 24.x line with npm, and Git for Windows. Clone this repository into a folder owned by your Windows user. Double-click `setup.bat`, edit the local `.env`, run `register.bat`, then `start.bat`. For the first v2 update, follow the Windows bootstrap instructions before using the new updater. [Windows installation, updates and migration](docs/windows.md)
 
 ## Run from a terminal
 
@@ -48,13 +56,13 @@ A server administrator can run `/admin verify member:@member ign:BridgeFern` whe
 
 Use `/lf` for matchmaking requests. Hula removes regular human messages in the configured channel and displays a five-second reminder. Grant **Manage Messages** there and **Manage Channels** for topic setup. The optional `unverified` role works with welcome bots. [Role and channel configuration](docs/configuration.md)
 
-| Action                         | Result                                                                             |
-| ------------------------------ | ---------------------------------------------------------------------------------- |
-| Verify button                  | Opens a private IGN modal. A matching Hypixel Discord link associates the account. |
-| `/lf mode:4s stars:200 fkdr:5` | Posts to the configured LF channel. Requirements and a short message are optional. |
-| `/refresh`                     | Synchronizes nickname, BedWars brackets and available reputation tags.             |
-| `/unlink`                      | Removes Hula’s roles, association, saved player data and notification preferences. |
-| `/help`                        | Shows member instructions and the opt-in toggle when notifications are configured. |
+| Action                         | Result                                                                                                         |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| Verify Account button          | Opens a private IGN modal. A matching Hypixel Discord link associates the account.                             |
+| `/lf mode:4s stars:200 fkdr:5` | Posts to the configured LF channel. Requirements and a short message are optional.                             |
+| `/refresh`                     | Synchronizes nickname, BedWars brackets and available reputation tags.                                         |
+| `/unlink`                      | Confirms removal of the association, profile and managed roles. Existing listings and the LF cooldown survive. |
+| `/help`                        | Shows member instructions and the opt-in toggle when notifications are configured.                             |
 
 Successful LF posts and self-refreshes have independent 30-minute cooldowns. Users can run the test suite with no Discord application or provider keys.
 
@@ -70,6 +78,6 @@ npm run build
 
 - [Configuration and provider permissions](docs/configuration.md)
 - [Architecture, persistence and recovery](docs/architecture.md)
-- [Embed and role design](docs/design.md)
+- [Components V2 and original artwork](docs/design.md)
 - [Security and dispute resolution](SECURITY.md)
 - [Release validation and next steps](docs/roadmap.md)

@@ -25,3 +25,15 @@ Use a single process per token and database. Per-member locks serialize account 
 LF reserves the cooldown inside an immediate transaction before sending. Discord receives the interaction ID as an enforced nonce. Success starts a full interval from delivery acknowledgement. A definite Discord client rejection releases the reservation. An ambiguous timeout or process crash conservatively retains the interval because a post may already be visible. Verify the channel before retrying.
 
 Unlink marks the association `unlinking` first so LF cannot proceed during cleanup. The bot removes mapped roles and clears its IGN nickname if it still matches, then deletes the association and dependent rows. An unexpired LF cooldown survives unlink/relink until the deadline. The guild, Discord ID, command and expiry are the only fields in this record. An administrator can unlink a member who has left. Existing Discord LF messages remain subject to the server's message retention policy.
+
+## V2 messages and storage
+
+Discord.js 14.28.1 serializes native component trees. The renderer applies the V2 flag, a 40-component cap, a conservative 4,000-character budget and explicit allowed mentions. Deferred commands acknowledge privately before the first V2 edit. Public verification interaction IDs remain stable. Private controls are random, owner-bound, single-use groups with ten-minute lifetimes. Expired and restarted sessions fail closed. Setup and member mutations cannot overlap in a guild.
+
+- Migration 006 adds sync_status with expected core role IDs, timestamps, failure state and nickname and reputation outcomes. Existing accounts populate it on their next synchronization.
+- Migration 007 records listing message, channel, guild, author, revision, open state and editable content. Closure clears the IGN, avatar and input. Observed message deletion drops the row. Offline deletions may leave an inaccessible record. Listing rows survive account unlink. No automatic expiration runs.
+- Migration 008 adds a nullable private log channel. Existing channels, profiles, preferences and cooldowns remain intact.
+
+Listing mutations recheck author or Administrator, channel and revision under a message lock and update the existing message. The first publication includes at most one explicit role allowlist entry in a text display. Changes always use empty mention lists. Message content access remains disabled. No external player services are needed for LF or My Account.
+
+Shutdown drains active interactions before closing Discord and SQLite. Discord.js handles gateway resumption. Backups use the [SQLite online backup API](https://nodejs.org/api/sqlite.html) and run locally only. See [Windows deployment](windows.md) and [restore procedure](recovery.md).

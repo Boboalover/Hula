@@ -6,20 +6,21 @@ Set **Public Bot** off in the Developer Portal, enable **Guild Install** and dis
 
 Create a dedicated application and bot named Hula in the Developer Portal. Install it to the community server with the `bot` and `applications.commands` scopes. Hula uses the standard Guilds and Guild Messages intents. Leave Message Content and other privileged intents off. Place Hula's highest role above every role it manages and above members whose nicknames it updates. Discord protects the server owner’s nickname. [Developer Portal](https://discord.com/developers/applications) · [Discord permissions and hierarchy](https://docs.discord.com/developers/topics/permissions)
 
-| Permission                               | Use                                                                              |
-| ---------------------------------------- | -------------------------------------------------------------------------------- |
-| View Channel, Send Messages, Embed Links | Verification panel and LF posts in their dedicated channels                      |
-| Read Message History                     | Locate and update the existing panel                                             |
-| Manage Roles                             | Assign/remove individual mapped roles, configure hoisting and channel overwrites |
-| Manage Nicknames                         | Synchronize Minecraft IGNs                                                       |
-| Manage Channels                          | Create the LF channel or update its topic                                        |
+| Permission                               | Use                                                                                                  |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| View Channel, Send Messages, Embed Links | Verification panel and LF posts in their dedicated channels                                          |
+| Attach Files                             | Upload the verification banner. Allow attachments where private banner and export controls are used. |
+| Read Message History                     | Locate and update the existing panel and read LF listings                                            |
+| Manage Roles                             | Assign/remove individual mapped roles, configure hoisting and channel overwrites                     |
+| Manage Nicknames                         | Synchronize Minecraft IGNs                                                                           |
+| Manage Channels                          | Create the LF channel or update its topic                                                            |
 
 Grant Hula **Manage Messages** in the configured LF channel. Existing channels can grant it through a channel override. Automatic channel creation requires Manage Messages and Manage Channels at server level. Keep Administrator off for the bot. The human running setup or moderation commands needs Administrator. Hula checks that permission again when it receives the interaction.
 
 1. Prepare the Verified role and existing star/FKDR roles. Use regular member roles with basic chat or voice permissions. Keep staff permissions and private staff-channel grants on separate roles. Keep the verification channel visible to newcomers.
 2. Run `/setup roles slot:verified role:@Verified`. Select roles from Discord's picker. Hula stores their IDs.
 3. Map each lower bound, starting with `stars:0` and `fkdr:0`. For example, assign `stars:200` to your 200–299 role when the next lower bound is 300. For the example brackets, use star minima 0, 100, 200, 300, 400, 500, 1000, 2000 and FKDR minima 0, 1, 3, 5, 7, 10, 15, 30. FKDR accepts decimal bounds. Omit the role to retire a slot. Superseded IDs remain managed for cleanup on the next refresh.
-4. If using Coral, map `tagged` and each of `tag:S`, `tag:BC`, `tag:CC`, `tag:CONF`, `tag:RN`, `tag:C`. Place Tagged above other hoisted member roles if it should determine a member's category. Hula sets hoisting for the umbrella and clears it on individual badges. Configure role icons in Discord Server Settings. [Badge examples](design.md)
+4. If using Coral, map `tagged` and each of `tag:S`, `tag:BC`, `tag:CC`, `tag:CONF`, `tag:RN`, `tag:C`. Place Tagged above other hoisted member roles if it should determine a member's category. Manual mapping prompts before changing hoisting for the umbrella or individual badges. Automatic setup leaves role appearance untouched. Configure role icons in Discord Server Settings. [Badge examples](design.md)
 5. Run `/setup matchmaking` to create a gated `#looking-for-party` channel. Supply `channel` to use an existing dedicated text channel. Setup denies View Channel for everyone, grants visibility to Verified and preserves Hula’s access. Resolve other explicit visibility grants before setup. Verified members receive Send Messages and Use Application Commands so the Discord composer can submit /lf.
 6. Select the mentionable **BedWars** role under `notify` in `/setup matchmaking`. Omit it to disable LF pings.
 7. Run `/setup verification channel:#verify` to publish the persistent panel. Repeat to update it or replace a deleted message. `/setup status` shows bindings. Discord makes the root of a command with subcommands non-invocable, so entering `/setup` opens its choices. [Discord subcommands](https://docs.discord.com/developers/interactions/application-commands#subcommands-and-subcommand-groups)
@@ -32,9 +33,25 @@ Use `/setup matchmaking channel:#looking-for-party notify:@BedWars` to validate 
 
 ## BedWars notifications
 
-Every LF post mentions the configured BedWars role once when it is available and mentionable. Stars and lifetime FKDR appear only as optional embed requirements. Members can opt in or out through `/help`. Hula stores the role ID, so renaming it preserves the setting.
+Every LF post mentions the configured BedWars role once when it is available and mentionable. Stars and lifetime FKDR appear only as optional listing requirements. Members can opt in or out through `/help`. Hula stores the role ID, so renaming it preserves the setting.
 
-On upgrade, the next startup retires the obsolete LF threshold mappings. The existing notification role and opt-ins carry forward and now cover every LF post. Run `register.bat` to refresh the guild commands, then check `/setup status` and select BedWars in `/setup matchmaking` if needed.
+The existing notification role and opt-ins carry forward. A mention in a text display targets that role alone on first publication. Discord and member settings determine actual delivery.
+
+## Control Center
+
+Run `/setup status` after registration. Choose a category to inspect up to twelve bindings per page. `/admin diagnose` checks Discord and local storage. Its usage numbers reflect the current process's rolling five-minute counters. One recent error per provider remains visible for up to an hour. A configured key has not necessarily been accepted by its provider.
+
+### Detecting roles
+
+- `/setup prestiges` recognizes Stone at the 0 lower bound, Iron through Amethyst at 100–900, Rainbow at 1000, Iron Prime through Amethyst Prime at 1100–1900, Mirror at 2000, then named 100-star steps through Eternal at 5000. Sunrise and Sunshine are accepted at 3100. An optional trailing “Prestige” is ignored. References are the [community prestige table](https://hypixel.fandom.com/wiki/Bed_Wars) and [Hypixel forum list](https://hypixel.net/threads/all-bedwars-prestiges-up-to-5-000-stars-i-hope-this-helps.5628447/). Existing custom thresholds remain valid. Use manual slots for other names.
+- `/setup fkdr` recognizes ranges such as **0–1 FKDR**, **1–3 FKDR**, **3–4.99 FKDR** and **5+ FKDR**. The highest applicable inclusive lower bound wins. Supply the entire chain. A missing or ambiguous neighboring threshold may prevent automatic detection. Diagnostics show example thresholds for comparison.
+- `/setup reputation` matches Tagged and the six full tag names in the [design guide](design.md). Automatic tools skip duplicate names, unsafe roles, hierarchy conflicts and existing slot conflicts. Review the attached file on longer proposals. Applying only writes mappings. No Discord roles are created, moved, renamed or restyled.
+
+### Private logs and settings
+
+Create a dedicated text channel, explicitly deny View Channel to everyone and allow only the bot member and roles with Administrator. Grant Hula View Channel and Send Messages. Use `/setup logs channel:#hula-staff`. Recheck visibility after role changes. Hula refuses other explicit view grants and rechecks before sending. Set a short server retention period, such as 30 days, and remove old messages through normal staff procedures.
+
+Download a private `/setup export` before changes. The JSON contains schema version, guild ID, active roles, notification role and panel, LF and log channels. Keep the file private. Import only a trusted JSON export using `/setup import`. The 64 KiB limit, attachment host, schema, same-guild IDs, permissions and role safety are checked. The preview is a full replacement. Missing slots are retired. Read all changes before confirming within ten minutes. Re-run setup for any changed panel or LF gate. Import cannot repair Discord channel overwrites. Associations, opt-ins and cooldowns are independent. Changing a notification role does not move members automatically.
 
 ## Environment
 
@@ -45,6 +62,7 @@ On upgrade, the next startup retires the obsolete LF threshold mappings. The exi
 | HYPIXEL_API_KEY                                | Leave blank until the project is approved for Hula.                                                                                                                                                                                       |
 | URCHIN_ENABLED / URCHIN_API_KEY                | Defaults to false. Enable and supply a key authorized for this deployment to read tags.                                                                                                                                                   |
 | DATABASE_PATH                                  | Local SQLite file, default `data/hula.sqlite`. Compose sets the mounted path.                                                                                                                                                             |
+| BACKUP_HOURS / BACKUP_KEEP                     | Periodic interval from 0 to 168 hours, default off. Keep 1 to 365 periodic files, default 7. [Recovery](recovery.md)                                                                                                                      |
 | LOG_LEVEL                                      | info, warn or error. Blank selects info.                                                                                                                                                                                                  |
 | HYPIXEL_LIMIT / URCHIN_LIMIT / MINECRAFT_LIMIT | Per-provider local caps per rolling five minutes. Defaults are 300, 600 and 100. Lower these to match your allocation.                                                                                                                    |
 | LF_OTHER                                       | Set true and register commands again to include Other.                                                                                                                                                                                    |

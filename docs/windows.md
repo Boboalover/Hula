@@ -12,17 +12,28 @@
 
 ## Update an existing checkout
 
-1. Stop the running bot with Ctrl+C. With the process stopped, back up your local `.env` and the database directory (including any SQLite sidecar files). Retain the same `DATABASE_PATH` when moving the installation.
-2. On the first upgrade from a version that predates these launchers, run `git fetch origin main` followed by `git merge --ff-only --no-overwrite-ignore FETCH_HEAD` on a clean `main` checkout. Then run `setup.bat`. For subsequent upgrades, double-click **update.bat**. It checks the current branch and tracked edits, fetches from the clone's origin, fast-forwards, installs dependencies and rebuilds. If a merge, install or build fails, fix the reported error before starting the process. Local settings belong in `.env`; keep the database in the data directory or a dedicated path outside the checkout.
-3. For this release, add `ALLOWED_GUILD_IDS` to your existing `.env`. Review the one-time command migration below. On subsequent command changes run **register.bat**. Start one instance with **start.bat**. Startup applies pending SQLite migrations.
+Use **Command Prompt** in the production checkout with Node 24.17+ on the 24.x line. Run one command at a time and stop on any error. Do not copy the development checkout over the running bot.
 
-## Enable LF channel enforcement
+1. Choose a maintenance window. Press Ctrl+C in Hula's console and wait for exit. Save a private offline copy of the stopped database directory including sidecars and protect the existing environment separately. Confirm `git status -sb` shows clean main. Record `git rev-parse HEAD` for rollback.
+2. **First upgrade from v1** uses the staged updater from the fetched revision because the old batch file lacks backup support. Verify the origin and fetched commit against the release you intend to deploy. The temporary script runs from the current host directory.
 
-Grant Hula Manage Messages in the configured LF channel and Manage Channels to change its topic. Stop Hula with Ctrl+C, back up the stopped data directory and run `update.bat`, `register.bat`, then `start.bat`. Enforcement begins immediately in saved LF channels. Rerun `/setup matchmaking` with the original channel and notification role to apply the topic. Optionally select the existing Unverified role using `/setup roles slot:unverified role:@Unverified`. Check the role hierarchy and test the five-second reminder in staging.
+```bat
+git fetch origin main
+git log -1 --oneline FETCH_HEAD
+git show FETCH_HEAD:scripts/update.mjs > "%TEMP%\hula-v2-update.mjs"
+node "%TEMP%\hula-v2-update.mjs"
+```
 
-## Upgrade the verification panel
+3. **Later updates** use `update.bat` instead of step 2. The updater requires a real existing database. It builds in an isolated folder, creates a validated update snapshot, migrates a disposable copy, swaps build directories and fast-forwards main. The old build remains in a local `.hula-previous-*` directory. A failed build leaves the installed version intact. Check [recovery](recovery.md) before restarting on failure.
+4. After the success message, run these from the same directory.
 
-Stop the current process with Ctrl+C and back up the stopped database directory and local `.env`. Run `update.bat`, `register.bat`, then `start.bat` from the checkout. The first startup applies the verification audit migration. In each server, rerun `/setup verification` with the original verification channel to edit its existing message. Check the security warning and the IGN-only modal with an ordinary member in staging.
+```bat
+register.bat
+start.bat
+```
+
+5. Wait for storage and ready diagnostics. Run `/setup verification channel:#verify` **using the original channel**. Hula clears the old embeds and edits the recorded message in place, replacing it only if deleted. Check that the warning and all three buttons appear. Moving the panel requires `confirm:true`. The old controls then fail the message ID check. Remove obsolete messages manually.
+6. Run `/setup status` and `/admin diagnose`. Keep existing mappings. Repair LF only if necessary with `/setup matchmaking channel:#looking-for-party notify:@BedWars`. Omitting notify disables pings after confirmation. Check the [command guide](commands.md). No avatar change, startup task or additional service is needed.
 
 ## One-time migration from global commands
 

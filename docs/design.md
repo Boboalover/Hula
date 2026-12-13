@@ -1,29 +1,38 @@
-# Hula in Discord
+# Hula design system
 
-The verification panel and LF posts are public within their configured channels. Command results, review notes and errors are private. The panel uses Hula’s Discord avatar. Player heads would require another image provider and are omitted.
+[Sixteen paired desktop and mobile previews](previews/README.md) show layouts built from synthetic account and guild fixtures. Open the offline gallery locally. Its styles approximate Discord for review only.
 
-| Surface                       | Example                                                                                                                              |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Brand purple · #8062D6        | **Connect your Minecraft account** gives three steps and a **Verify Account** button.                                                |
-| Security yellow · #FEE75C     | **Your account security** names the credentials members must never share and directs them to administrators for manual verification. |
-| Success green · #57F287       | **Association approved** shows BridgeFern, the target member, assigned star/FKDR brackets, Verified role, method and Urchin result.  |
-| Administration blue · #5865F2 | **Account review** displays association state and provenance. **Server configuration** groups channels and role mappings by purpose. |
-| Error red · #ED4245           | **Request incomplete** gives the reason and recovery action when available.                                                          |
-| Cooldown orange · #FAA61A     | **Cooldown active** includes a Discord relative timestamp.                                                                           |
+## Native layout
 
-**Looking for Party** shows the IGN, member reference and mode, followed by any supplied requirements or message. The footer invites interested members to contact the author directly. The BedWars notification role is the sole allowed ping.
+The shared renderer in `src/discord/ui.ts` turns card view data into native containers, sections with avatar thumbnails, separators, text displays, media galleries, file components, buttons and selects. Headers and short fields remain readable without images. Only onboarding, account, help and the control overview attach a banner. The standalone amber warning preserves all security instructions. LF uses a copyable inline IGN and excludes absent requirements.
 
-### Reputation badges
+| Accent            | Use                                     |
+| ----------------- | --------------------------------------- |
+| #9175E8 · #C4B5FD | Lavender panels and icon highlights     |
+| #6EE7B7           | Completed operations                    |
+| #FB7185           | Failed requests                         |
+| #FCD34D           | Security, partial updates and cooldowns |
+| #93C5FD           | Administrative information              |
+| #94A3B8 · #64748B | Logs and closed cards                   |
 
-Use existing Discord roles with short labels. Guilds that support role icons can upload original or licensed icons in Server Settings. The following descriptions are a brief for creating original artwork. The short labels also work on servers without icons.
+The neutral account card can take the assigned prestige role’s primary color, including for a gradient role. Hula never edits role colors. Success and warning colors retain their meaning.
 
-| Role | Meaning from Urchin | Suggested original icon           |
-| ---- | ------------------- | --------------------------------- |
-| S    | Sniper              | Red exclamation                   |
-| BC   | Blatant Cheater     | Orange filled exclamation badge   |
-| CC   | Closet Cheater      | Orange outlined exclamation badge |
-| CONF | Confirmed Cheater   | Purple exclamation                |
-| RN   | Replays Needed      | Gray replay arrow                 |
-| C    | Caution             | Yellow warning diamond            |
+## Original artwork
 
-**Tagged** groups members in the list. Badge roles can coexist. RN requests review and C conveys caution. Only the provider’s Confirmed Cheater classification maps to CONF. Urchin’s homepage currently labels this classification CCC. Hula uses the community’s requested CONF label. [Urchin classifications](https://urchin.gg/)
+The [manifest](../assets/manifest.json) lists 27 transparent 128 px PNG icons, matching SVG sources and Unicode alternatives. Four locally stored 1040 × 244 banners pair lavender light with stepped terrain and isometric blocks. These graphics do not use game textures or third-party logos.
+
+| Family                   | Icons                                                        |
+| ------------------------ | ------------------------------------------------------------ |
+| Accounts                 | verify, linked, shield, account, refresh                     |
+| Feedback                 | success, failure, clock, warning, connection                 |
+| Matchmaking              | bedwars, notifications, edit, close, found                   |
+| Administration and roles | settings, help, database, prestige, fkdr                     |
+| Reputation               | tagged, sniper, blatant, closet, confirmed, replays, caution |
+
+Reputation artwork corresponds to Tagged, Sniper, Blatant Cheater, Closet Cheater, Confirmed Cheater, Replays Needed and Caution. The shapes are original and do not claim affiliation with Urchin.
+
+## Optional application emojis
+
+After building, explicitly run `npm.cmd run emojis` from the installed checkout if you want to add the pack to that application. The utility lists existing names, reuses matches, uploads missing PNGs serially through Discord REST and stops at the application limit. Only run one uploader at a time. It does not replace the application avatar or modify server roles. On next startup Hula discovers the uploaded icons. Refresh the verification panel to use them on the persistent message. Without them, the UI retains text labels and Unicode indicators.
+
+See Discord's [component reference](https://docs.discord.com/developers/components/reference), [message editing and allowed mentions](https://docs.discord.com/developers/resources/message), [deferred responses](https://docs.discord.com/developers/interactions/receiving-and-responding) and [application emojis](https://docs.discord.com/developers/resources/emoji).

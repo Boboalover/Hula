@@ -20,3 +20,13 @@ Tell the member which classification and last sync time Hula displays. Staff can
 Use `/admin verify member:@member ign:BridgeFern` only after confirming the target and IGN through your community’s review process. This records an administrator-approved association. A Hypixel profile lookup alone does not establish ownership. Never request email addresses, passwords, authentication codes or recovery codes. Use the optional reason for a short procedural note and exclude personal details and credentials.
 
 The command checks Administrator permission at dispatch in an allowed guild and uses the target member’s lock. It skips only the Hypixel social-link check. Existing links remain protected. Use `/admin status` and the dispute process before releasing an association. Audit details are private to administrators and removed when the association is unlinked.
+
+## V2 operations
+
+Keep Administrator off the bot. Recheck all channel-specific grants before mapping roles, including automatically detected names. Limit private logs to administrators and Hula. They may include member IDs, responsible staff, role changes and reputation classifications. Do not retain them longer than needed. Disable the destination before broadening access.
+
+Guild settings exports contain server-specific IDs. Never publish them. Imports accept only Discord CDN JSON attachments with bounded size, no redirects and a matching guild. Verify every proposed change. Configurations are separate from SQLite backups, which contain private data and need encrypted storage.
+
+An unlink removes the associated account, sync state, counters, tags and approval notes. The LF posting timer, separate listing records and Discord messages can remain. Close or moderate listings and remove relevant staff messages when handling a deletion request. Backups remain until rotated or securely retired. See [recovery](docs/recovery.md).
+
+Use a dedicated deployment directory. Never commit local release copies, database sidecars or output from live Discord requests. CI checks the lockfile with npm audit at high severity. Offline tests use synthetic IDs and fixtures.
