@@ -10,6 +10,7 @@ import {
   type Interaction,
   type Guild,
 } from "discord.js";
+import { openListing, changeListing } from "./listings.js";
 import { screen, icon, type Screen } from "./ui.js";
 import {
   Sessions,
@@ -89,6 +90,10 @@ export function interactions(
       if (!i.isChatInputCommand() && i.customId.startsWith("private:"))
         session = sessions.take(i.customId, g.id, uid);
       if (i.isButton()) {
+        if (i.customId.startsWith("lf:")) {
+          await openListing(store, i, sessions, other);
+          return;
+        }
         const publicAction = [
           "hula:verify",
           "hula:help",
@@ -124,7 +129,9 @@ export function interactions(
       if (
         i.isButton() &&
         session &&
-        ["cancel", "unlink", "admin-unlink"].includes(session.action)
+        ["cancel", "unlink", "admin-unlink", "lf-close"].includes(
+          session.action,
+        )
       )
         await i.deferUpdate();
       else await i.deferReply({ flags: ephemeral });
@@ -152,7 +159,19 @@ export function interactions(
         return;
       }
       if (i.isButton() && session?.action === "cancel") {
-        await send("Your account is unchanged.", "Cancelled");
+        await send("No changes were made.", "Cancelled");
+        return;
+      }
+      if (
+        (i.isButton() || i.isModalSubmit()) &&
+        session &&
+        ["lf-edit", "lf-close"].includes(session.action)
+      ) {
+        await changeListing(store, i, session, locks, other);
+        await send(
+          "Your posting cooldown is unchanged.",
+          session.action === "lf-edit" ? "Listing updated" : "Listing closed",
+        );
         return;
       }
       if (i.isModalSubmit() && session?.action !== "ign")
@@ -356,6 +375,7 @@ export function interactions(
                 return !!role && role.mentionable && !role.managed;
               },
               (post) => ch.send({ ...post, nonce: i.id, enforceNonce: true }),
+              i.member.displayAvatarURL({ size: 128 }),
             );
             return (
               "Posted in <#" + ch.id + ">. Teammates can contact you directly."

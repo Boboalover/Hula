@@ -17,7 +17,7 @@ afterEach(() => f.store.db.close());
 it.each([{}, { stars: 200 }, { fkdr: 5 }, { stars: 200, fkdr: 5 }])(
   "mentions BedWars once for %j",
   async (filters) => {
-    const send = vi.fn().mockResolvedValue(undefined);
+    const send = vi.fn().mockResolvedValue({ id: "msg", channelId: "lf" });
     await publish(
       f.store,
       "guild",
@@ -29,7 +29,13 @@ it.each([{}, { stars: 200 }, { fkdr: 5 }, { stars: 200, fkdr: 5 }])(
     );
     const post = send.mock.calls[0]?.[0];
     expect(post.allowedMentions).toEqual({ parse: [], roles: ["general"] });
-    expect(post.content).toBe("<@&general>");
+    expect(JSON.stringify(post.components).match(/<@&general>/g)).toHaveLength(
+      1,
+    );
+    expect(post.content).toBeUndefined();
+    expect(JSON.stringify(post.components)).not.toMatch(
+      /<@&injected>|@everyone/,
+    );
     expect(f.api.player).not.toHaveBeenCalled();
     expect(f.api.tags).not.toHaveBeenCalled();
     expect(f.api.resolve).not.toHaveBeenCalled();
@@ -41,7 +47,7 @@ it.each([null, "unmentionable", "guild"])(
     f.store.db
       .prepare("UPDATE guilds SET notify_role=? WHERE guild=?")
       .run(role, "guild");
-    const send = vi.fn().mockResolvedValue(undefined);
+    const send = vi.fn().mockResolvedValue({ id: "msg", channelId: "lf" });
     await publish(
       f.store,
       "guild",

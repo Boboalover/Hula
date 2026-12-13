@@ -1,5 +1,6 @@
 import { card, plain } from "../discord/design.js";
-import { DiscordAPIError } from "discord.js";
+import { button, icon, row, screen, type Screen } from "../discord/ui.js";
+import { ButtonStyle, DiscordAPIError } from "discord.js";
 import { z } from "zod";
 import { Store } from "../database.js";
 import { UserError, cooldownMs } from "../common.js";
@@ -17,38 +18,58 @@ export function lfPost(
   ign: string,
   input: LFInput,
   role: string | null,
+  avatar?: string,
+  revision = 0,
 ) {
   const requirements = [
     input.stars === undefined ? "" : input.stars + "+ ✫",
     input.fkdr === undefined ? "" : input.fkdr + "+ FKDR",
   ].filter(Boolean);
-  const fields = [
-    { name: "Player", value: plain(ign) + " · <@" + user + ">" },
-    { name: "Mode", value: input.mode },
-  ];
+  const fields = [{ name: "Mode", value: input.mode as string }];
   if (requirements.length)
-    fields.push({ name: "Requirements", value: requirements.join(" | ") });
+    fields.push({ name: "Requirements", value: requirements.join("  ·  ") });
   if (input.message)
-    fields.push({
-      name: "Message",
-      value: plain(input.message),
-    });
-  return {
-    content: role ? "<@&" + role + ">" : undefined,
-    allowedMentions: { parse: [] as never[], roles: role ? [role] : [] },
-    embeds: [
-      card(
-        "brand",
-        "Looking for Party",
-        "",
-        fields.map((f) => ({
-          ...f,
-          inline: f.name === "Mode" || f.name === "Player",
-        })),
-        "Contact the author directly on Discord.",
-      ),
-    ],
-  };
+    fields.push({ name: "Message", value: plain(input.message) });
+  return screen(
+    card(
+      "brand",
+      "Looking for teammates",
+      "\u0060" + ign + "\u0060  ·  <@" + user + ">",
+      fields,
+      "Contact the author directly to play.",
+    ),
+    {
+      avatar,
+      ping: role ?? undefined,
+      badge: icon("bedwars", "✦"),
+      actions: [
+        row(
+          button(
+            "lf:edit:" + revision,
+            "Edit Listing",
+            ButtonStyle.Secondary,
+            "edit",
+          ),
+          button(
+            "lf:close:" + revision,
+            "Close Listing",
+            ButtonStyle.Secondary,
+            "close",
+          ),
+        ),
+      ],
+    },
+  );
+}
+export function closedPost() {
+  return screen(
+    card(
+      "closed",
+      "Party found",
+      "This player is no longer looking for teammates.",
+    ),
+    { badge: icon("found", "✓") },
+  );
 }
 export async function publish(
   store: Store,
@@ -57,7 +78,8 @@ export async function publish(
   data: unknown,
   other: boolean,
   canMention: (role: string) => boolean,
-  send: (post: ReturnType<typeof lfPost>) => Promise<unknown>,
+  send: (post: Screen) => Promise<{ id: string; channelId: string }>,
+  avatar?: string,
 ) {
   const a = store.account(g, u);
   if (a?.state !== "active")
@@ -72,13 +94,27 @@ export async function publish(
     a.ign,
     parsed.data,
     notify && usable(notify) ? notify : null,
+    avatar,
   );
   store.transaction(() => {
     store.checkCooldown(g, u, "lf");
     store.until(g, u, "lf", Date.now() + cooldownMs);
   });
   try {
-    await send(post);
+    const message = await send(post);
+    store.db
+      .prepare(
+        "INSERT INTO listings(message,guild,channel,author,ign,avatar,input) VALUES (?,?,?,?,?,?,?)",
+      )
+      .run(
+        message.id,
+        g,
+        message.channelId,
+        u,
+        a.ign,
+        avatar ?? null,
+        JSON.stringify(parsed.data),
+      );
   } catch (e) {
     // A definite Discord rejection cannot have published a message. An unknown delivery outcome keeps its reservation.
     if (e instanceof DiscordAPIError && e.status >= 400 && e.status < 500)

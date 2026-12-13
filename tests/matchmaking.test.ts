@@ -10,15 +10,13 @@ describe("looking for party", () => {
     [{}, undefined],
     [{ stars: 200 }, "200+ ✫"],
     [{ fkdr: 5 }, "5+ FKDR"],
-    [{ stars: 0, fkdr: 0 }, "0+ ✫ | 0+ FKDR"],
+    [{ stars: 0, fkdr: 0 }, "0+ ✫  ·  0+ FKDR"],
   ])("renders only supplied requirements %j", (filters, value) => {
     const p = lfPost("123", "Player", { mode: "4s", ...filters }, "999");
-    expect(
-      p.embeds[0]?.fields.find((f) => f.name === "Requirements")?.value,
-    ).toBe(value);
-    expect(
-      p.embeds[0]?.fields.find((f) => f.name === "Message"),
-    ).toBeUndefined();
+    const text = JSON.stringify(p.components);
+    if (value) expect(text).toContain(value);
+    else expect(text).not.toContain("Requirements");
+    expect(text).not.toContain("Message");
     expect(p.allowedMentions.roles).toEqual(["999"]);
     expect(p.allowedMentions.parse).toEqual([]);
   });
@@ -29,14 +27,14 @@ describe("looking for party", () => {
       { mode: "4v4", message: "@here <@&77>" },
       null,
     );
-    expect(p.embeds[0]?.fields.at(-1)?.value).not.toContain("@here");
-    expect(p.embeds[0]?.fields[0]?.value).toContain("<@123>");
+    expect(JSON.stringify(p.components)).not.toContain("@here");
+    expect(JSON.stringify(p.components)).toContain("<@123>");
   });
   it("rejects concurrent posts, persists cooldown across restart and unlink", async () => {
     const dir = mkdtempSync(join(tmpdir(), "hula-"));
     const path = join(dir, "db.sqlite");
     const f = fixture(path),
-      send = vi.fn(async () => {});
+      send = vi.fn(async () => ({ id: "msg", channelId: "lf" }));
     try {
       await f.accounts.verify(f.m, "BridgeFern");
       f.api.player.mockClear();
