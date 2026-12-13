@@ -1,14 +1,7 @@
 import { escapeMarkdown, type APIEmbed, type APIEmbedField } from "discord.js";
 import type { SyncResult } from "../modules/accounts.js";
 import type { GuildConfig, Mapping } from "../database.js";
-const palette = {
-  brand: 0x8062d6,
-  success: 0x57f287,
-  error: 0xed4245,
-  security: 0xfee75c,
-  cooldown: 0xfaa61a,
-  admin: 0x5865f2,
-};
+import { palette } from "./ui.js";
 export function card(
   style: keyof typeof palette,
   title: string,

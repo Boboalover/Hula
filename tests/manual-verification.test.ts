@@ -169,7 +169,7 @@ it("provides a prominent security warning and paginates large role configuration
     "Connect your Minecraft account",
     "Your account security",
   ]);
-  expect(cards[1]?.color).toBe(0xfee75c);
+  expect(cards[1]?.color).toBe(0xfcd34d);
   for (const word of [
     "email address",
     "password",
