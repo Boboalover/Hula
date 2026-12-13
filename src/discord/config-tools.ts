@@ -299,6 +299,7 @@ export class Plans {
             "Server configuration",
             "Store this file privately. It contains channel and role IDs.",
           ),
+          { download: "hula.json" },
         ),
         files: [
           {
@@ -349,6 +350,7 @@ export class Plans {
           : "No changes until confirmed.",
       ),
       {
+        download: all.length > 12 ? "review.txt" : undefined,
         actions: diff.length
           ? [
               row(

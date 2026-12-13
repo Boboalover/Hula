@@ -116,6 +116,15 @@ it("updates the same persistent verification message and channel across repeated
   expect(f.store.guild("guild").panel_message).toBe("msg");
   expect(ch.send).toHaveBeenCalledTimes(1);
   expect(edit).toHaveBeenCalledTimes(1);
+  expect(edit).toHaveBeenCalledWith(
+    expect.objectContaining({
+      embeds: [],
+      content: null,
+      attachments: [],
+      flags: 32768,
+      files: [expect.objectContaining({ name: "connect.png" })],
+    }),
+  );
 });
 it("rejects invalid bracket syntax and retains obsolete IDs for replacement", async () => {
   expect(() => slotName("stars:0.5")).toThrow();

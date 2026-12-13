@@ -3,6 +3,7 @@ import {
   ButtonBuilder,
   ButtonStyle,
   ContainerBuilder,
+  FileBuilder,
   MediaGalleryBuilder,
   MediaGalleryItemBuilder,
   MessageFlags,
@@ -56,6 +57,7 @@ export function menu(id: string, categories: string[]) {
 }
 export type Banner = "connect" | "account" | "welcome" | "control";
 type Options = {
+  download?: string;
   banner?: Banner;
   actions?: ReturnType<typeof row | typeof menu>[];
   avatar?: string;
@@ -107,6 +109,10 @@ export function screen(view: APIEmbed, opts: Options = {}, extra?: APIEmbed) {
     }
     if (v.footer?.text && v.footer.text !== "Hula")
       box.addTextDisplayComponents(display("-# " + v.footer.text));
+    if (first && opts.download)
+      box.addFileComponents(
+        new FileBuilder().setURL("attachment://" + opts.download),
+      );
     if (first && opts.actions)
       for (const a of opts.actions) box.addActionRowComponents(a.toJSON());
     return box.toJSON();
@@ -116,11 +122,19 @@ export function screen(view: APIEmbed, opts: Options = {}, extra?: APIEmbed) {
     build(view, true),
     ...(extra ? [build(extra, false)] : []),
   ];
+  const seen = new Set<string>();
   let count = 0,
     length = 0;
   JSON.stringify(components, (_, v) => {
     if (v && typeof v === "object" && "type" in v) {
       count++;
+      if (v.type === 1 && (v.components.length < 1 || v.components.length > 5))
+        throw new Error("Invalid action row");
+      if (v.custom_id) {
+        if (seen.has(v.custom_id) || v.custom_id.length > 100)
+          throw new Error("Invalid component ID");
+        seen.add(v.custom_id);
+      }
       if (v.type === 10) length += v.content.length;
     }
     return v;
