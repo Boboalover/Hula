@@ -16,7 +16,7 @@ The optional reputation step diffs only the mapped reputation roles after a succ
 
 Each provider has its own serialized queue, up to 24 distinct pending keys, shared in-flight promises, up to three attempts with exponential backoff, six-second fetch timeouts and a 25-second scheduling budget. Provider reset and retry headers delay subsequent calls. Long resets return a private rate-limit response. Short-lived memory caches hold projected Minecraft identities and recognized tag codes. The Hypixel cache holds the three numeric counters for five minutes. The association supplies the IGN. Both verification methods fetch a current Hypixel player profile. The automatic path checks the Discord social link. The manual path records an administrator’s approval in the initial association insert. Retrying synchronization preserves that provenance.
 
-SQLite runs in WAL mode with foreign keys. Ordered SQL files in `migrations/` apply once within transactions. A local timer prunes expired stats and cooldowns every five minutes and at startup. Provider access occurs only in response to member actions or a targeted administrator refresh.
+SQLite runs in WAL mode with foreign keys. Ordered SQL files in `migrations/` apply once within transactions. A local timer prunes expired stats and cooldowns every five minutes and at startup. By default, provider access occurs only in response to member actions or a targeted administrator refresh. The optional single-guild worker shares these provider queues and the same member and setup locks. It waits during busy periods and makes only one attempt per provider per scheduled job.
 
 ## Concurrency and recovery
 
@@ -33,6 +33,7 @@ Discord.js 14.28.1 serializes native component trees. The renderer applies the V
 - Migration 006 adds sync_status with expected core role IDs, timestamps, failure state and nickname and reputation outcomes. Existing accounts populate it on their next synchronization.
 - Migration 007 records listing message, channel, guild, author, revision, open state and editable content. Closure clears the IGN, avatar and input. Observed message deletion drops the row. Offline deletions may leave an inaccessible record. Listing rows survive account unlink. No automatic expiration runs.
 - Migration 008 adds a nullable private log channel. Existing channels, profiles, preferences and cooldowns remain intact.
+- Migration 009 stores one latest scheduling attempt per association with cascading cleanup on unlink, short-lived request timestamps by provider, and provider backoff deadlines. These survive restarts. No API credentials, response bodies or player history are added. The worker uses the existing sync timestamp to skip recent users and processes the oldest due active link first.
 
 Listing mutations recheck author or Administrator, channel and revision under a message lock and update the existing message. The first publication includes at most one explicit role allowlist entry in a text display. Changes always use empty mention lists. Message content access remains disabled. No external player services are needed for LF or My Account.
 

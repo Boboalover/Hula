@@ -47,6 +47,12 @@ export class Store {
     this.prune();
   }
   prune() {
+    this.db
+      .prepare("DELETE FROM request_windows WHERE called<=?")
+      .run(Date.now() - 300_000);
+    this.db
+      .prepare("DELETE FROM provider_pauses WHERE max(blocked,reserved)<=?")
+      .run(Date.now());
     this.db.prepare("DELETE FROM profiles WHERE expires<=?").run(Date.now());
     this.db.prepare("DELETE FROM cooldowns WHERE until<=?").run(Date.now());
   }

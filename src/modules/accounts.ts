@@ -75,10 +75,12 @@ export class Accounts {
       );
     }
   }
-  async refresh(m: MemberPort, admin = false) {
+  async refresh(m: MemberPort, admin: boolean | "scheduled" = false) {
     const a = this.store.account(m.guild, m.id);
     if (!a || a.state === "unlinking")
       throw new UserError("Verify your account first or finish unlinking.");
+    if (admin === "scheduled" && a.state !== "active")
+      throw new UserError("Only active links can be refreshed automatically.");
     if (!admin) this.store.checkCooldown(m.guild, m.id, "refresh");
     const cached = this.store.db
       .prepare(
@@ -94,8 +96,10 @@ export class Accounts {
           kills: Number(cached.kills),
           deaths: Number(cached.deaths),
         }
-      : await this.api.player(a.uuid);
-    const msg = await this.sync(m, p, !cached);
+      : admin === "scheduled"
+        ? await this.api.player(a.uuid, true)
+        : await this.api.player(a.uuid);
+    const msg = await this.sync(m, p, !cached, admin === "scheduled");
     if (!admin)
       this.store.until(m.guild, m.id, "refresh", Date.now() + cooldownMs);
     return msg;
@@ -104,12 +108,13 @@ export class Accounts {
     m: MemberPort,
     p: Player,
     cache = true,
+    background = false,
   ): Promise<SyncResult> {
     const db = this.store.db;
     db.prepare(
       "INSERT INTO sync_status(guild,user,failed) VALUES (?,?,1) ON CONFLICT(guild,user) DO UPDATE SET failed=1",
     ).run(m.guild, m.id);
-    const result = await this.synchronize(m, p, cache);
+    const result = await this.synchronize(m, p, cache, background);
     db.prepare(
       "UPDATE sync_status SET failed=0,synced=?,expected=?,nickname=?,reputation=? WHERE guild=? AND user=?",
     ).run(
@@ -126,6 +131,7 @@ export class Accounts {
     m: MemberPort,
     p: Player,
     cache = true,
+    background = false,
   ): Promise<SyncResult> {
     const maps = this.store.mappings(m.guild);
     const core = roles(maps, p, undefined);
@@ -175,7 +181,9 @@ export class Accounts {
         : result;
     let tags: Tag[], plan: ReturnType<typeof roles>;
     try {
-      tags = await this.api.tags(p.uuid);
+      tags = background
+        ? await this.api.tags(p.uuid, true)
+        : await this.api.tags(p.uuid);
       this.store.db
         .prepare("INSERT OR REPLACE INTO reputation VALUES (?,?,?,?)")
         .run(m.guild, m.id, JSON.stringify(tags), Date.now());

@@ -1,3 +1,4 @@
+import type { DatabaseSync } from "node:sqlite";
 import { z } from "zod";
 import { UserError } from "../common.js";
 import type { Config } from "../configuration.js";
@@ -92,22 +93,35 @@ export function parseTags(raw: unknown, expected: string) {
 }
 export interface Providers {
   health?: () => {
+    automatic?: { mode: "weekly" | "auto"; guild: string };
     hypixel: boolean;
     urchin: boolean;
     rates: ReturnType<RequestManager["status"]>[];
   };
   reputationEnabled?: boolean;
   resolve: (ign: string) => Promise<{ id: string; name: string }>;
-  player: (uuid: string) => Promise<Player>;
-  tags?: (uuid: string) => Promise<Tag[]>;
+  player: (uuid: string, background?: boolean) => Promise<Player>;
+  tags?: (uuid: string, background?: boolean) => Promise<Tag[]>;
 }
-export function providers(c: Config): Providers {
-  const minecraft = new RequestManager("Minecraft", c.MINECRAFT_LIMIT),
-    hypixel = new RequestManager("Hypixel", c.HYPIXEL_LIMIT),
-    coral = new RequestManager("Urchin", c.URCHIN_LIMIT);
+export function providers(c: Config, db?: DatabaseSync): Providers {
+  const minecraft = new RequestManager(
+      "Minecraft",
+      c.MINECRAFT_LIMIT,
+      fetch,
+      db,
+    ),
+    hypixel = new RequestManager("Hypixel", c.HYPIXEL_LIMIT, fetch, db),
+    coral = new RequestManager("Urchin", c.URCHIN_LIMIT, fetch, db);
   return {
     reputationEnabled: c.URCHIN_ENABLED,
     health: () => ({
+      automatic:
+        c.AUTO_REFRESH === "off"
+          ? undefined
+          : {
+              mode: c.AUTO_REFRESH,
+              guild: c.AUTO_REFRESH_GUILD_ID ?? [...c.ALLOWED_GUILD_IDS][0]!,
+            },
       hypixel: !!c.HYPIXEL_API_KEY,
       urchin: !!c.URCHIN_API_KEY,
       rates: [minecraft, hypixel, coral].map((r) => r.status()),
@@ -140,7 +154,7 @@ export function providers(c: Config): Providers {
         throw e;
       }
     },
-    async player(uuid) {
+    async player(uuid, background = false) {
       if (!c.HYPIXEL_API_KEY)
         throw new UserError(
           "Verification and refresh are waiting for an approved Hypixel key.",
@@ -150,17 +164,20 @@ export function providers(c: Config): Providers {
         new URL("https://api.hypixel.net/v2/player?uuid=" + uuid),
         { "API-Key": c.HYPIXEL_API_KEY },
         (v) => parsePlayer(v, uuid),
+        0,
+        background,
       );
     },
     tags:
       c.URCHIN_ENABLED && c.URCHIN_API_KEY
-        ? (uuid) =>
+        ? (uuid, background = false) =>
             coral.get(
               uuid,
               new URL("https://api.urchin.gg/v3/player/tags?player=" + uuid),
               { "X-API-Key": c.URCHIN_API_KEY! },
               (v) => parseTags(v, uuid),
               30_000,
+              background,
             )
         : undefined,
   };

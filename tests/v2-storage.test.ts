@@ -179,6 +179,9 @@ it("backs up an open WAL store and independently restores associations, listing,
       "listings",
       "cooldowns",
       "sync_status",
+      "provider_pauses",
+      "request_windows",
+      "refresh_attempts",
       "migrations",
       "reputation",
     ])
@@ -186,7 +189,7 @@ it("backs up an open WAL store and independently restores associations, listing,
         store.db.prepare("SELECT * FROM " + t).all(),
       );
     expect(restored.db.prepare("SELECT * FROM migrations").all()).toHaveLength(
-      8,
+      9,
     );
   } finally {
     restored.db.close();

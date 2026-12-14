@@ -39,12 +39,12 @@ The existing notification role and opt-ins carry forward. A mention in a text di
 
 ## Control Center
 
-Run `/setup status` after registration. Choose a category to inspect up to twelve bindings per page. `/admin diagnose` checks Discord and local storage. Its usage numbers reflect the current process's rolling five-minute counters. One recent error per provider remains visible for up to an hour. A configured key has not necessarily been accepted by its provider.
+Run `/setup status` after registration. Choose a category to inspect up to twelve bindings per page. `/admin diagnose` checks Discord and local storage. Its usage numbers reflect local rolling five-minute counters across restarts. One recent error per provider remains visible for up to an hour in memory. A configured key has not necessarily been accepted by its provider.
 
 ### Detecting roles
 
 - `/setup prestiges` recognizes Stone at the 0 lower bound, Iron through Amethyst at 100–900, Rainbow at 1000, Iron Prime through Amethyst Prime at 1100–1900, Mirror at 2000, then named 100-star steps through Eternal at 5000. Sunrise and Sunshine are accepted at 3100. An optional trailing “Prestige” is ignored. References are the [community prestige table](https://hypixel.fandom.com/wiki/Bed_Wars) and [Hypixel forum list](https://hypixel.net/threads/all-bedwars-prestiges-up-to-5-000-stars-i-hope-this-helps.5628447/). Existing custom thresholds remain valid. Use manual slots for other names.
-- `/setup fkdr` recognizes ranges such as **0–1 FKDR**, **1–3 FKDR**, **3–4.99 FKDR** and **5+ FKDR**. The highest applicable inclusive lower bound wins. Supply the entire chain. A missing or ambiguous neighboring threshold may prevent automatic detection. Diagnostics show example thresholds for comparison.
+- `/setup fkdr` recognizes ranges such as **0–1 FKDR**, **1–3 FKDR**, **3–4.99 FKDR** and **5+ FKDR**. The highest applicable inclusive lower bound wins. Supply the entire chain. A missing or ambiguous neighboring threshold may prevent automatic detection. Decimal commas and formats like **FKDR | 1,5–3** also work. Diagnostics show the actual lower bounds. To split a 15–30 role, map the 15–20 role with `/setup roles slot:fkdr:15 role:@15–20` and add `/setup roles slot:fkdr:20 role:@20–30`. Confirm replacements explicitly. Keep the 30+ role mapped at 30. Each member receives the highest applicable role at the next sync.
 - `/setup reputation` matches Tagged and the six full tag names in the [design guide](design.md). Automatic tools skip duplicate names, unsafe roles, hierarchy conflicts and existing slot conflicts. Review the attached file on longer proposals. Applying only writes mappings. No Discord roles are created, moved, renamed or restyled.
 
 ### Private logs and settings
@@ -66,6 +66,20 @@ Download a private `/setup export` before changes. The JSON contains schema vers
 | LOG_LEVEL                                      | info, warn or error. Blank selects info.                                                                                                                                                                                                  |
 | HYPIXEL_LIMIT / URCHIN_LIMIT / MINECRAFT_LIMIT | Per-provider local caps per rolling five minutes. Defaults are 300, 600 and 100. Lower these to match your allocation.                                                                                                                    |
 | LF_OTHER                                       | Set true and register commands again to include Other.                                                                                                                                                                                    |
+
+## Scheduled role refresh
+
+Leave `AUTO_REFRESH=off` unless the registered use and provider permissions cover periodic role maintenance for this community. [Hypixel policy](https://developer.hypixel.net/policies/) restricts large-scale automated collection. Its guild tracking exception is specific to Hypixel guilds. A Discord community does not automatically qualify. Confirm any change of scope with Hypixel before enabling it. Follow the [Urchin terms](https://urchin.gg/terms) for Coral access.
+
+1. Set the rolling five-minute caps to match your actual allocations. Never increase them to accelerate a sweep.
+2. With the bot stopped, choose `AUTO_REFRESH=weekly` for the lightest schedule or `AUTO_REFRESH=auto` for adaptive daily or weekly scheduling. If more than one guild is allowlisted, set `AUTO_REFRESH_GUILD_ID` to the intended community. The setting is local to the host. No command registration or new permissions are required.
+3. Restart and check `/setup status` and `/admin diagnose` for the selected cadence, linked count, last attempt and budget pauses. To disable, set `AUTO_REFRESH=off` and restart.
+
+Only active associations are eligible. Verification and manual refresh postpone the next scheduled sync. Hula fetches one Discord member, then uses a single Hypixel player response for the last known IGN, stars and lifetime FKDR, plus one tag lookup when Urchin is enabled and configured. No extra name lookup runs. Discord nickname restrictions still apply. Outages preserve existing tags. The schedule leaves manual and LF cooldowns intact.
+
+Every minute the worker may start at most one sync. For each enabled provider it can spend at most 20% of the configured five-minute cap, rounded down, with a ceiling of five scheduled requests per five minutes. Below five configured requests, automatic work waits. It also waits if a provider is busy, half the configured window is used, or provider headers indicate low remaining capacity. It honors reset and Retry-After deadlines. Failed scheduled requests have no immediate retries.
+
+Auto uses the smaller enabled budget, whole-minute spacing and 25% spare time. At the default settings the daily planning threshold is 1,080 active links. This estimates available time only. Above the planning threshold the interval becomes weekly. For 100 active links, a daily cycle starts at most one eligible member every ten minutes. Offline time, retries and contention can extend the interval. Missed work never creates a catch-up burst. A missing Discord member is skipped for a week and their association stays intact.
 
 ### Hypixel and Minecraft
 

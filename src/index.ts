@@ -7,7 +7,9 @@ import { Store } from "./database.js";
 import { providers } from "./integrations/providers.js";
 import { Accounts } from "./modules/accounts.js";
 import { interactions } from "./discord/interactions.js";
-import { log } from "./common.js";
+import { AutomaticRefresh } from "./modules/automatic.js";
+import { memberPort } from "./discord/member.js";
+import { Busy, log, UserError } from "./common.js";
 import { enforceGuilds } from "./discord/guilds.js";
 import { enforceMatchmaking } from "./discord/lf-channel.js";
 async function start() {
@@ -25,7 +27,9 @@ async function start() {
     intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMessages],
     allowedMentions: { parse: [], repliedUser: false },
   });
-  const api = providers(c);
+  const api = providers(c, store.db);
+  const accounts = new Accounts(store, api),
+    locks = new Busy();
   const stopGuildSweep = enforceGuilds(client, c.ALLOWED_GUILD_IDS);
   client.on(
     Events.MessageCreate,
@@ -33,12 +37,63 @@ async function start() {
   );
   const handle = interactions(
     store,
-    new Accounts(store, api),
+    accounts,
     c.LF_OTHER,
     c.ALLOWED_GUILD_IDS,
+    locks,
   );
   const pending = new Set<Promise<void>>();
   let stopping = false;
+  const automatic = new AutomaticRefresh(
+    store,
+    accounts,
+    locks,
+    c.ALLOWED_GUILD_IDS,
+  );
+  const syncOne = async () => {
+    if (stopping || !client.isReady()) return;
+    const policy = accounts.health?.automatic;
+    if (!policy) return;
+    const g = client.guilds.cache.get(policy.guild);
+    if (!g?.available) return;
+    const report = await automatic.tick(g.id, async (id) =>
+      memberPort(await g.members.fetch({ user: id, force: true })),
+    );
+    if (
+      report &&
+      report.outcome !== "absent" &&
+      (report.changes.length || report.outcome !== "synced")
+    ) {
+      await audit(
+        store,
+        g,
+        "Automatic role refresh",
+        [
+          "<@" + report.id + "> · " + report.outcome,
+          ...report.changes,
+          ...(report.result
+            ? [
+                "Nickname · " +
+                  report.result.nickname +
+                  " / Urchin · " +
+                  report.result.reputation,
+              ]
+            : ["Check /admin diagnose"]),
+        ].join("\n"),
+      );
+    }
+  };
+  const refreshTimer =
+    c.AUTO_REFRESH !== "off"
+      ? setInterval(() => {
+          const job = syncOne().catch((e) => {
+            if (!(e instanceof UserError))
+              log("automatic_refresh_error", "warn");
+          });
+          pending.add(job);
+          void job.finally(() => pending.delete(job));
+        }, 60000).unref()
+      : undefined;
   client.on(Events.InteractionCreate, (i) => {
     if (stopping) return;
     const work = handle(i).catch(() => log("interaction_error", "warn"));
@@ -68,6 +123,7 @@ async function start() {
       .catch(() => log("using_unicode_icons", "warn"));
 
     log("ready", "info", {
+      automatic_refresh: c.AUTO_REFRESH,
       hypixel: c.HYPIXEL_API_KEY ? "configured" : "unconfigured",
       urchin: api.tags ? "enabled" : "disabled",
     });
@@ -126,6 +182,7 @@ async function start() {
     stopGuildSweep();
     clearInterval(timer);
     clearInterval(copies);
+    clearInterval(refreshTimer);
     await Promise.allSettled(pending);
     await client.destroy();
     store.db.close();

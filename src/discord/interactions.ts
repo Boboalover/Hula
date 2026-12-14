@@ -41,9 +41,9 @@ export function interactions(
   accounts: Accounts,
   other: boolean,
   allowed: ReadonlySet<string>,
+  locks = new Busy(),
 ) {
   const plans = new Plans(),
-    locks = new Busy(),
     sessions = new Sessions(store);
   const ephemeral = MessageFlags.Ephemeral;
   return async (i: Interaction) => {

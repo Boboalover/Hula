@@ -6,6 +6,7 @@ import {
 } from "discord.js";
 import type { Store } from "../database.js";
 import { UserError } from "../common.js";
+import { scheduleLabel } from "../modules/automatic.js";
 import type { Accounts } from "../modules/accounts.js";
 import { safeRole, memberPort } from "./member.js";
 import { card } from "./design.js";
@@ -214,6 +215,7 @@ export async function control(
         database(store),
     );
     add("Provider settings", providers);
+    add("Automatic role refresh", scheduleLabel(store, g.id, accounts));
     add(
       "Server",
       "Verification · " +
@@ -398,6 +400,7 @@ export async function control(
       );
     }
     add("Provider configuration", providers);
+    add("Automatic role refresh", scheduleLabel(store, g.id, accounts));
     add(
       "Five-minute usage · errors in last hour",
       health?.rates
@@ -408,9 +411,14 @@ export async function control(
             r.used +
             "/" +
             r.limit +
+            (health.automatic?.guild === g.id && r.name !== "Minecraft"
+              ? " · auto " + r.scheduled + "/" + r.budget
+              : "") +
             (r.blockedUntil
               ? " · paused until " + relative(r.blockedUntil)
-              : "") +
+              : r.reservedUntil
+                ? " · manual only until " + relative(r.reservedUntil)
+                : "") +
             (r.error
               ? " · " +
                 (r.error.status || "invalid response") +

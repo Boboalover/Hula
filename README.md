@@ -44,7 +44,7 @@ The service runs as the non-root Node user. The named volume `hula-data` holds S
 
 ## Hypixel API use
 
-Verification resolves a Minecraft Java username through Minecraft Services, then requests one profile from the authenticated Hypixel `GET /v2/player?uuid=<uuid>` endpoint. Verification reads the current Discord social link to avoid accepting a stale association. Member `/refresh` and targeted `/admin refresh` reuse cached BedWars counters for five minutes. Hula computes lifetime FKDR locally. Matchmaking reads local state, and the bot does no background player polling.
+Verification resolves a Minecraft Java username through Minecraft Services, then requests one profile from the authenticated Hypixel `GET /v2/player?uuid=<uuid>` endpoint. Verification reads the current Discord social link to avoid accepting a stale association. Member `/refresh` and targeted `/admin refresh` reuse cached BedWars counters for five minutes. Hula computes lifetime FKDR locally. LF and account overviews use local data. Scheduled role updates are **off by default**. For a small community whose provider terms and application scope cover this use, see [optional scheduled refresh](docs/configuration.md#scheduled-role-refresh).
 
 The default local ceiling is 300 requests per rolling five minutes. Operators should lower it to match their allocation. Hula coalesces concurrent lookups for the same UUID, respects provider reset and retry headers, and bounds retries. Member refreshes have a separate 30-minute cooldown. [Configuration and provider policies](docs/configuration.md)
 
