@@ -129,6 +129,7 @@ it("updates the same persistent verification message and channel across repeated
 it("rejects invalid bracket syntax and retains obsolete IDs for replacement", async () => {
   expect(() => slotName("stars:0.5")).toThrow();
   expect(slotName("fkdr:03.250")).toBe("fkdr:3.25");
+  expect(slotName("fkdr:7,5")).toBe("fkdr:7.5");
   const role = {
     id: "replacement",
     editable: true,

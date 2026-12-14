@@ -374,6 +374,20 @@ export async function control(
           (bad.length > 12 ? "\n+" + (bad.length - 12) + " more" : ""),
       );
     for (const [k, slots] of Object.entries(reference)) {
+      if (k === "fkdr") {
+        const mins = [...active.keys()]
+          .filter((s) => s.startsWith("fkdr:"))
+          .map((s) => Number(s.slice(5)))
+          .sort((a, b) => a - b);
+        add(
+          "Lifetime FKDR · inclusive minima",
+          mins.length
+            ? list(mins.slice(0, 20).map(String)) +
+                (mins.length > 20 ? " · See FKDR roles" : "")
+            : "Map fkdr:0 first",
+        );
+        continue;
+      }
       add(
         "Unmapped · " + k,
         list(

@@ -16,7 +16,7 @@ const lfTopic =
   "Use /lf to find BedWars teammates. Hula removes regular messages. Contact the author directly.";
 
 export function slotName(input: string) {
-  const s = input.trim();
+  const s = input.trim().replace(/^(fkdr:\d+),(\d+)$/, "$1.$2");
   if (/^(verified|unverified|tagged|tag:(S|BC|CC|CONF|RN|C))$/.test(s))
     return s;
   const match = /^(stars|fkdr):(\d{1,7}(?:\.\d{1,4})?)$/.exec(s);

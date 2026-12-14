@@ -179,11 +179,15 @@ export function detect(store: Store, g: Guild, kind: Preset) {
       .replace(/[–—]/g, "-");
     let slot: string | undefined;
     if (kind === "fkdr") {
+      const normalized = name
+        .normalize("NFKC")
+        .replaceAll(",", ".")
+        .replace(/[−‑]/g, "-");
       const m =
-        /^(?:fkdr\s*)?(\d+(?:\.\d+)?)\s*(?:-\s*(\d+(?:\.\d+)?)|\+)\s*(?:fkdr)?$/.exec(
-          name,
+        /^(?:fkdr\s*[:|·]?\s*)?(\d{1,7}(?:\.\d{1,4})?)\s*(?:-\s*(\d{1,7}(?:\.\d{1,4})?)|\+)\s*(?:[:|·]?\s*fkdr)?$/.exec(
+          normalized,
         );
-      if (!m || !name.includes("fkdr")) continue;
+      if (!m || !normalized.includes("fkdr")) continue;
       const lo = Number(m[1]),
         hi = m[2] ? Number(m[2]) : Infinity;
       slot = "fkdr:" + lo;

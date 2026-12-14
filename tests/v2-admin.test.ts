@@ -95,6 +95,24 @@ it("matches non-overlapping FKDR and reputation names", () => {
   role("5", "2+ FKDR");
   expect(detect(f.store, g, "fkdr").issues.join(" ")).toContain("ambiguous");
 });
+it("detects decimal FKDR additions and leaves the old mapping intact", async () => {
+  role("1", "FKDR | 0–1,50");
+  role("2", "1.50–4.99 FKDR");
+  role("3", "5+ FKDR");
+  f.store.guild(gid);
+  f.store.db
+    .prepare("INSERT INTO mappings VALUES(?,?,?,1)")
+    .run(gid, "fkdr:0", "1");
+  const v = await plans.preview(f.store, fake("fkdr"), sessions);
+  expect(snapshot(f.store, gid).roles).toEqual({ "fkdr:0": "1" });
+  plans.apply(f.store, g, confirm(v));
+  expect(snapshot(f.store, gid).roles).toEqual({
+    "fkdr:0": "1",
+    "fkdr:1.5": "2",
+    "fkdr:5": "3",
+  });
+  expect(f.api.player).not.toHaveBeenCalled();
+});
 it("does not commit a preview after the role changed", async () => {
   const v = await plans.preview(f.store, fake("prestiges"), sessions);
   expect(f.store.mappings(gid)).toHaveLength(0);
